@@ -9,7 +9,7 @@ import java.util.List;
 
 public class Ride {
 
-    public final String roleCode;
+    public final String rideRoleCode;
     public final String hsfId;
     public final String role;
     public final String astronautId;
@@ -17,10 +17,11 @@ public class Ride {
     public final Duration duration;
 
     public Astronaut astronaut;
-    public ArrayList<Segment> segments;
+    public Mission mission;
+    public ArrayList<Segment> segments = new ArrayList<>();
 
     public Ride(List<String> fields) {
-        this.roleCode = fields.get(3);
+        this.rideRoleCode = fields.get(3);
         this.hsfId = fields.get(5);
         this.role = fields.get(6);
         this.astronautId = fields.get(11);

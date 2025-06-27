@@ -5,7 +5,6 @@ import com.spacegraphed.spacegraphed.util.VagueDate;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class Astronaut {
@@ -22,9 +21,8 @@ public class Astronaut {
     public final int numberOfFlightsIncludingAborts;
     public final Duration duration;
     public final String flag;
-    public final List<String> missions;
 
-    public ArrayList<Ride> rides;
+    public ArrayList<Ride> rides = new ArrayList<>();
 
     /**
      * Constructs an astronaut object with data from the GCAT "Flown Astronauts" list
@@ -43,7 +41,6 @@ public class Astronaut {
         this.numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
         this.duration = Utilities.parseDuration(fields.get(10));
         this.flag = fields.get(14);
-        this.missions = Arrays.asList(fields.get(16).split(","));
     }
 
     /**

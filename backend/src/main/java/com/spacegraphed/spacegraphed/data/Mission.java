@@ -14,7 +14,7 @@ public class Mission {
     public final String program;
     public final String type;
 
-    public ArrayList<Ride> rides;
+    public ArrayList<Ride> rides = new ArrayList<>();
 
     public Mission(List<String> fields) {
         this.hsfId = fields.get(0);

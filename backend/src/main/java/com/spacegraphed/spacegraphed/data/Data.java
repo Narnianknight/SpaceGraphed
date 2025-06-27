@@ -15,12 +15,31 @@ public class Data {
 
     public static void buildDataset() {
         TreeMap<String, Astronaut> astronauts = buildDataHashMap(ASTRONAUT_URL, 0, Astronaut::new);
-        astronauts.keySet().removeIf(astronautID -> astronautID.startsWith("AA")); // Remove chimpanzees
         TreeMap<String, Mission> missions = buildDataHashMap(MISSION_URL, 0, Mission::new);
         TreeMap<String, Ride> rides = buildDataHashMap(RIDE_URL, 3, Ride::new);
         TreeMap<String, Segment> segments = buildDataHashMap(SEGMENT_URL, 2, Segment::new);
+
+        for (Ride ride : rides.values()) {
+            ride.mission = missions.get(ride.hsfId);
+            ride.mission.rides.add(ride);
+
+            ride.astronaut = astronauts.get(ride.astronautId);
+            ride.astronaut.rides.add(ride);
+        }
+
+        for (Segment segment : segments.values()) {
+            segment.ride = rides.get(segment.rideRoleCode);
+            segment.ride.segments.add(segment);
+        }
+
+        // Remove chimpanzees
+        astronauts.keySet().removeIf(astronautID -> astronautID.startsWith("AA"));
+        missions.keySet().removeIf(hsfId -> missions.get(hsfId).rides.getFirst().astronautId.startsWith("AA"));
+        segments.keySet().removeIf(segRoleCode -> segments.get(segRoleCode).ride.astronautId.startsWith("AA"));
+        rides.keySet().removeIf(roleCode -> rides.get(roleCode).astronautId.startsWith("AA"));
     }
 
+    // Remove chimpanzees
     private static <T> TreeMap<String, T> buildDataHashMap(String url, int primaryIdColumn, Function<List<String>, T> constructor) {
         TreeMap<String, T> items = new TreeMap<>();
         Network.getGcatDdata(url).forEach(row -> items.put(row.get(primaryIdColumn), constructor.apply(row)));
