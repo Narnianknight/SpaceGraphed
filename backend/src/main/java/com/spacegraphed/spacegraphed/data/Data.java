@@ -2,6 +2,7 @@ package com.spacegraphed.spacegraphed.data;
 
 import com.spacegraphed.spacegraphed.util.Network;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -14,35 +15,44 @@ public class Data {
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
     public static void buildDataset() {
-        TreeMap<String, Astronaut> astronauts = buildDataHashMap(ASTRONAUT_URL, 0, Astronaut::new);
-        TreeMap<String, Mission> missions = buildDataHashMap(MISSION_URL, 0, Mission::new);
-        TreeMap<String, Ride> rides = buildDataHashMap(RIDE_URL, 3, Ride::new);
-        TreeMap<String, Segment> segments = buildDataHashMap(SEGMENT_URL, 2, Segment::new);
+        ArrayList<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
+        ArrayList<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
+        ArrayList<Ride> rides = buildDataArrayList(RIDE_URL, Ride::new);
+        ArrayList<Segment> segments = buildDataArrayList(SEGMENT_URL, Segment::new);
 
-        for (Ride ride : rides.values()) {
-            ride.mission = missions.get(ride.hsfId);
+        TreeMap<String, Astronaut> astronautTreeMap = new TreeMap<>();
+        TreeMap<String, Mission> missionTreeMap = new TreeMap<>();
+        TreeMap<String, Ride> rideTreeMap = new TreeMap<>();
+        astronauts.forEach(astronaut -> astronautTreeMap.put(astronaut.astronautId, astronaut));
+        missions.forEach(mission -> missionTreeMap.put(mission.hsfId, mission));
+        rides.forEach(ride -> rideTreeMap.put(ride.rideRoleCode, ride));
+
+        for (Ride ride : rides) {
+            ride.mission = missionTreeMap.get(ride.hsfId);
             ride.mission.rides.add(ride);
 
-            ride.astronaut = astronauts.get(ride.astronautId);
+            ride.astronaut = astronautTreeMap.get(ride.astronautId);
             ride.astronaut.rides.add(ride);
         }
 
-        for (Segment segment : segments.values()) {
-            segment.ride = rides.get(segment.rideRoleCode);
+        for (Segment segment : segments) {
+            segment.ride = rideTreeMap.get(segment.rideRoleCode);
             segment.ride.segments.add(segment);
         }
 
         // Remove chimpanzees
-        astronauts.keySet().removeIf(astronautID -> astronautID.startsWith("AA"));
-        missions.keySet().removeIf(hsfId -> missions.get(hsfId).rides.getFirst().astronautId.startsWith("AA"));
-        segments.keySet().removeIf(segRoleCode -> segments.get(segRoleCode).ride.astronautId.startsWith("AA"));
-        rides.keySet().removeIf(roleCode -> rides.get(roleCode).astronautId.startsWith("AA"));
+        astronauts.removeIf(astronaut -> astronaut.astronautId.startsWith("AA"));
+        rides.removeIf(ride -> {
+            boolean isNotHuman = ride.astronautId.startsWith("AA");
+            if (isNotHuman) missions.remove(ride.mission);
+            return isNotHuman;
+        });
+        segments.removeIf(segment -> segment.ride.astronautId.startsWith("AA"));
     }
 
-    // Remove chimpanzees
-    private static <T> TreeMap<String, T> buildDataHashMap(String url, int primaryIdColumn, Function<List<String>, T> constructor) {
-        TreeMap<String, T> items = new TreeMap<>();
-        Network.getGcatDdata(url).forEach(row -> items.put(row.get(primaryIdColumn), constructor.apply(row)));
+    private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {
+        ArrayList<T> items = new ArrayList<>();
+        Network.getGcatDdata(url).forEach(row -> items.add(constructor.apply(row)));
         return items;
     }
 }

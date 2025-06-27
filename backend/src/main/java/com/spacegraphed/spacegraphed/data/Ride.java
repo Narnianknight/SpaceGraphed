@@ -28,4 +28,8 @@ public class Ride {
         this.beginningDate = VagueDate.parse(fields.get(12));
         this.duration = Utilities.parseDuration(fields.get(13));
     }
+
+    public String toString() {
+        return this.mission.name + " | " + this.astronaut.name;
+    }
 }
