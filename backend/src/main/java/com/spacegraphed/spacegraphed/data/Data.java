@@ -29,15 +29,21 @@ public class Data {
 
         for (Ride ride : rides) {
             ride.mission = missionTreeMap.get(ride.hsfId);
-            ride.mission.rides.add(ride);
+            if (ride.mission != null) {
+                ride.mission.rides.add(ride);
+            }
 
             ride.astronaut = astronautTreeMap.get(ride.astronautId);
-            ride.astronaut.rides.add(ride);
+            if (ride.astronaut != null) {
+                ride.astronaut.rides.add(ride);
+            }
         }
 
         for (Segment segment : segments) {
             segment.ride = rideTreeMap.get(segment.rideRoleCode);
-            segment.ride.segments.add(segment);
+            if (segment.ride != null) {
+                segment.ride.segments.add(segment);
+            }
         }
 
         // Remove chimpanzees
@@ -47,7 +53,7 @@ public class Data {
             if (isNotHuman) missions.remove(ride.mission);
             return isNotHuman;
         });
-        segments.removeIf(segment -> segment.ride.astronautId.startsWith("AA"));
+        segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
     }
 
     private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {

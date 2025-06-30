@@ -98,11 +98,11 @@ public class VagueDate {
      * @return a {@code Duration}
      */
     public static VagueDate parse(String text) {
-        if (!text.matches("-|^\\d{1,4}([MCs]|\\s+(Q1|Q2|Q3|Q4|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(\\s+\\d{1,2}(\\.\\d{1,2})?(\\s+\\d{1,4}(h|:\\d{1,2})?(\\.\\d{1,3})?)?)?)?[*?]?$")) {
+        if (!text.matches("-|\\?|^\\d{1,4}([MCs]|\\s+(Q1|Q2|Q3|Q4|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(\\s+\\d{1,2}(\\.\\d{1,2})?(\\s+\\d{1,4}(h|:\\d{1,2})?(\\.\\d{1,3})?)?)?)?[*?]?$")) {
             throw new DateTimeParseException(String.format("'%s' is not a valid vague date", text), text, 0);
         }
         VagueDate vagueDate = new VagueDate();
-        if (text.equals("-")) {
+        if (text.equals("-") || text.equals("?")) {
             return vagueDate;
         } else if (text.contains("?")) {
             text = text.replace("?", "");
