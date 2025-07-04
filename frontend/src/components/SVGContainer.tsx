@@ -1,13 +1,13 @@
 import "/src/main.css"
-import {type RefObject, useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import AstronautsInDomain from "./graphs/AstronautsInDomain.tsx";
 
 export default function SVGContainer() {
-    const containerRef: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
 
     useEffect(() => {
-        const container: HTMLDivElement | null = containerRef.current;
+        const container = containerRef.current;
         if (!container) return;
 
         const observer = new ResizeObserver((entries: ResizeObserverEntry[]) => {
