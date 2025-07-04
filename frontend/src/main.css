@@ -19,7 +19,7 @@ body {
 
 .sg-content-width {
     margin: auto;
-    width: clamp(30vw, 100vh, 100rem);
+    width: clamp(60vw, 120vh, 100vw);
 }
 
 header {
@@ -39,7 +39,7 @@ header {
 
 .sg-header-container a {
     color: white;
-    text-decoration: white;
+    text-decoration: none;
 }
 
 .sg-title {
@@ -64,6 +64,7 @@ header {
 
 main {
     flex: 1;
+    width: 100%;
 }
 
 footer {

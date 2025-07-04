@@ -1,4 +1,4 @@
-import '/src/main.css'
+import "/src/main.css"
 
 export default function Footer() {
     return(
@@ -7,5 +7,5 @@ export default function Footer() {
 
             </div>
         </footer>
-    )
+    );
 }

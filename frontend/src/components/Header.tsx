@@ -1,4 +1,4 @@
-import '/src/main.css'
+import "/src/main.css"
 
 export default function Header() {
     return(
@@ -12,5 +12,5 @@ export default function Header() {
                 </nav>
             </div>
         </header>
-    )
+    );
 }
