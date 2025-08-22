@@ -1,4 +1,4 @@
-import "/src/main.css"
+import "/src/colors.css";
 import {useEffect, useRef, useState} from "react";
 import AstronautsInDomain from "./graphs/AstronautsInDomain.tsx";
 
@@ -23,7 +23,7 @@ export default function SVGContainer() {
 
     return (
         <div ref={containerRef}>
-            <AstronautsInDomain width={Math.floor(width)} height={Math.floor(width / 2)} />
+            <AstronautsInDomain width={width} height={width / 2} />
         </div>
     );
 }

@@ -1,5 +1,3 @@
-import "/src/main.css"
-
 export default function Header() {
     return(
         <header>

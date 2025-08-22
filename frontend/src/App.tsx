@@ -1,4 +1,4 @@
-import "./main.css"
+import "./main.css";
 import Header from "./components/Header.tsx";
 import Footer from "./components/Footer.tsx";
 import SVGContainer from "./components/SVGContainer.tsx";

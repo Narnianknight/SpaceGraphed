@@ -1,17 +1,16 @@
-import "/src/main.css"
-import {useRef, useEffect, useMemo} from "react";
-import {axisBottom, select, scaleTime} from "d3";
+import {useRef, useEffect} from "react";
+import {axisBottom, select, type ScaleTime} from "d3";
 
-export default function DateXAxis({width, height, dateRange}: {width: number, height: number, dateRange: [Date, Date]}) {
+export default function DateXAxis({margin, boundsWidth, boundsHeight, scale}:
+        {
+            margin: { top: number, right: number, bottom: number, left: number }
+            boundsWidth: number,
+            boundsHeight: number,
+            scale: ScaleTime<number, number>
+        }) {
     const axesRef = useRef(null);
 
-    const MARGIN = { top: 20, right: 20, bottom: 40, left: 40 };
-    const boundsWidth = width - MARGIN.right - MARGIN.left;
-    const boundsHeight = height - MARGIN.top - MARGIN.bottom;
-
-    const xScale = useMemo(() => {
-        return scaleTime().domain(dateRange).range([0, boundsWidth]);
-    }, [boundsWidth, dateRange]);
+    const xScale = scale;
 
     useEffect(() => {
         const svgElement = select(axesRef.current);
@@ -28,7 +27,7 @@ export default function DateXAxis({width, height, dateRange}: {width: number, he
             width={boundsWidth}
             height={boundsHeight}
             ref={axesRef}
-            transform={`translate(${MARGIN.left}, ${MARGIN.top})`}
+            transform={`translate(${margin.left}, ${margin.top})`}
         />
     );
 }

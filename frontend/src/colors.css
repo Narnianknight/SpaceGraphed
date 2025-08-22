@@ -1,0 +1,54 @@
+:root {
+    /*Some colors from https://en.wikipedia.org/wiki/National_colours*/
+
+    --sg-country-af: #00e366;
+    --sg-country-at: #700919;
+    --sg-country-au: #be4bd8;
+    --sg-country-b: #75aadb;
+    --sg-country-bg: #009b74;
+    --sg-country-br: #009c3b;
+    --sg-country-by: #d91d74;
+    --sg-country-ca: #ff0000;
+    --sg-country-ch: #292929;
+    --sg-country-cn: #ffff00;
+    --sg-country-cu: #a5620a;
+    --sg-country-cz: #11457e;
+    --sg-country-d: #000000;
+    --sg-country-dk: #c7042c;
+    --sg-country-e: #800080;
+    --sg-country-eg: #c09300;
+    --sg-country-f: #007cc5;
+    --sg-country-hu: #477050;
+    --sg-country-i: #008c45;
+    --sg-country-il: #0038b8;
+    --sg-country-in: #ff671f;
+    --sg-country-ir: #0a4d18;
+    --sg-country-j: #e8f48c;
+    --sg-country-kn: #cda600;
+    --sg-country-kp: #f4626a;
+    --sg-country-kr: #001833;
+    --sg-country-kz: #00abc2;
+    --sg-country-mn: #b4d98b;
+    --sg-country-mt: #707070;
+    --sg-country-mx: #b94e48;
+    --sg-country-my: #48ae9f;
+    --sg-country-n: #00205b;
+    --sg-country-ng: #0c4036;
+    --sg-country-nl: #505050;
+    --sg-country-nz: #c0c0c0;
+    --sg-country-p: #450244;
+    --sg-country-par: #a9b2c3;
+    --sg-country-pr: #004ff0;
+    --sg-country-ro: #e683cb;
+    --sg-country-ru: #da291c;
+    --sg-country-s: #78364b;
+    --sg-country-sa: #6c3d8e;
+    --sg-country-sk: #7f8e3d;
+    --sg-country-sy: #ffa992;
+    --sg-country-tr: #420505;
+    --sg-country-ua: #ffd700;
+    --sg-country-uae: #ffe8a7;
+    --sg-country-us: #3c3b6e;
+    --sg-country-vn: #505000;
+    --sg-country-za: #9a7461;
+}

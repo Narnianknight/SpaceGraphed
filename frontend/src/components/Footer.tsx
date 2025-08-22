@@ -1,5 +1,3 @@
-import "/src/main.css"
-
 export default function Footer() {
     return(
         <footer>
