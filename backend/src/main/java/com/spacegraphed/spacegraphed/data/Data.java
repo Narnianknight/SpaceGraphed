@@ -11,12 +11,14 @@ public class Data {
 
     private static final String ASTRONAUT_URL = "https://planet4589.org/space/astro/tsv/astro.tsv";
     private static final String MISSION_URL = "https://planet4589.org/space/astro/tsv/missions.tsv";
+    private static final String ORGANIZATION_URL = "https://planet4589.org/space/gcat/tsv/tables/orgs.tsv";
     private static final String RIDE_URL = "https://planet4589.org/space/astro/tsv/rides.tsv";
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
     public static void buildDataset() {
         ArrayList<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
         ArrayList<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
+        ArrayList<Organization> countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
         ArrayList<Ride> rides = buildDataArrayList(RIDE_URL, Ride::new);
         ArrayList<Segment> segments = buildDataArrayList(SEGMENT_URL, Segment::new);
 
@@ -46,6 +48,9 @@ public class Data {
             }
         }
 
+        // Remove non-country organizations and consolidate country versions
+        countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode));
+
         // Remove chimpanzees
         astronauts.removeIf(astronaut -> astronaut.astronautId.startsWith("AA"));
         rides.removeIf(ride -> {
@@ -58,7 +63,7 @@ public class Data {
 
     private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {
         ArrayList<T> items = new ArrayList<>();
-        Network.getGcatDdata(url).forEach(row -> items.add(constructor.apply(row)));
+        Network.getGcatData(url).forEach(row -> items.add(constructor.apply(row)));
         return items;
     }
 }

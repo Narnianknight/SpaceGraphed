@@ -27,7 +27,7 @@ public class Network {
      * @param url The URL of the TSV file to download
      * @return the list of cleaned data
      */
-    public static ArrayList<List<String>> getGcatDdata(String url) {
+    public static ArrayList<List<String>> getGcatData(String url) {
         String file = getRequest(url).body();
         ArrayList<List<String>> data = new ArrayList<>();
 

@@ -5,6 +5,7 @@ import com.spacegraphed.spacegraphed.util.VagueDate;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class Astronaut {
@@ -35,7 +36,7 @@ public class Astronaut {
         this.sex = fields.get(11);
         this.birthDate = VagueDate.parse(fields.get(3));
         this.deathDate = VagueDate.parse(fields.get(4));
-        this.citizenship = fields.get(5).equals("?") ? null : fields.get(5).replace("?", "");
+        this.citizenship = consolidateCodes(fields.get(5).equals("?") ? null : fields.get(5).replace("?", ""));
         this.status = fields.get(7);
         this.numberOfFlights = Integer.parseInt(fields.get(8));
         this.numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
@@ -48,7 +49,7 @@ public class Astronaut {
      * @param Name The astronaut's name (surname first format)
      * @return The astronaut's full name
      */
-    private String generateName(String Name) {
+    private static String generateName(String Name) {
         Name = Name.stripTrailing();
         String name;
         if (Name.contains(",")) {
@@ -70,7 +71,7 @@ public class Astronaut {
      * @param Name The astronaut's name (surname first format)
      * @return The astronaut's common name
      */
-    private String generateCommonName(String Name) {
+    private static String generateCommonName(String Name) {
         Name = Name.stripTrailing();
         String name;
         if (Name.contains(" '")) {
@@ -91,6 +92,25 @@ public class Astronaut {
                 .replaceAll("\\s\\(\\S+\\)","")
                 .replaceAll("\\s'.+'","")
                 .replaceAll("Jr$", "Jr.");
+    }
+
+    /**
+     * Consolidates several different versions of a nation into its modern version.
+     * For example, the USSR is simply considered to be Russia
+     * @param stateCode The StateC in GCAT Space Organizations
+     * @return The preferred state code
+     */
+    private static String consolidateCodes(String stateCode) {
+        HashMap<String, String> replacementCodes = new HashMap<>();
+        replacementCodes.put("DD", "D");
+        replacementCodes.put("DR", "D");
+        replacementCodes.put("DX", "D");
+        replacementCodes.put("SU", "RU");
+
+        if (replacementCodes.containsKey(stateCode)) {
+            return replacementCodes.get(stateCode);
+        }
+        return stateCode;
     }
 
     public String toString() {
