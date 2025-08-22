@@ -6,6 +6,7 @@ import {scaleLinear, scaleTime, select} from "d3";
 import ISS from './ISS.json';
 
 type Segment = {
+    renderRange: string[];
     dateRange: string[];
     name: string;
     citizenship: string,
@@ -23,7 +24,7 @@ export default function AstronautsInDomain({width, height}:
     const boundsHeight = height - margin.top - margin.bottom;
 
     const xScale = useMemo(() => {
-        return scaleTime().domain([new Date(ISS[0].dateRange[0]), new Date(ISS[ISS.length - 1].dateRange[1])]).range([0, boundsWidth]);
+        return scaleTime().domain([new Date(ISS[0].renderRange[0]), new Date(ISS[ISS.length - 1].renderRange[1])]).range([0, boundsWidth]);
     }, [boundsWidth]);
 
     const yScale = useMemo(() => {
@@ -31,7 +32,7 @@ export default function AstronautsInDomain({width, height}:
     }, [boundsHeight]);
 
     function scaleDate(d: Segment): number {
-        return xScale(new Date(d.dateRange[0]));
+        return xScale(new Date(d.renderRange[0]));
     }
 
     function scaleQuantity(d: Segment): number {
@@ -39,11 +40,23 @@ export default function AstronautsInDomain({width, height}:
     }
 
     function segmentDuration(d: Segment): number {
-        return xScale(new Date(d.dateRange[1])) - xScale(new Date(d.dateRange[0]));
+        return xScale(new Date(d.renderRange[1])) - xScale(new Date(d.renderRange[0]));
     }
 
     function colorScale(d: Segment): string {
         return "var(--sg-country-" + d.citizenship.toLowerCase();
+    }
+
+    function formatDate(dateString: string): string {
+        const date = new Date(dateString);
+        const pad = (n: number) => n.toString().padStart(2, "0");
+
+        return date.getUTCFullYear() +
+        "-" + pad(date.getUTCMonth() + 1) +
+        "-" + pad(date.getUTCDate()) +
+        " " + pad(date.getUTCHours()) +
+        ":" + pad(date.getUTCMinutes()) +
+        ":" + pad(date.getUTCSeconds())
     }
 
     const one = yScale(3 - 1);
@@ -57,6 +70,12 @@ export default function AstronautsInDomain({width, height}:
         .attr("width", segmentDuration)
         .attr("height", one)
         .style("fill", colorScale)
+        .append("title")
+        .text(d => d.name + "\n" +
+            d.citizenship + "\n" +
+            formatDate(d.dateRange[0]) + " - " + formatDate(d.dateRange[1]) + "\n" +
+            ((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3) + " days"
+        );
 
     return (
         <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
