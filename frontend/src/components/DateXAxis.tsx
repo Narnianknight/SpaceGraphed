@@ -1,33 +1,27 @@
 import {useRef, useEffect} from "react";
 import {axisBottom, select, type ScaleTime} from "d3";
 
-export default function DateXAxis({margin, boundsWidth, boundsHeight, scale}:
+export default function DateXAxis({margin, height, scale}:
         {
             margin: { top: number, right: number, bottom: number, left: number }
-            boundsWidth: number,
-            boundsHeight: number,
+            height: number,
             scale: ScaleTime<number, number>
         }) {
     const axesRef = useRef(null);
 
-    const xScale = scale;
-
     useEffect(() => {
         const svgElement = select(axesRef.current);
         svgElement.selectAll("*").remove();
-        const xAxisGenerator = axisBottom(xScale);
         svgElement
             .append("g")
-            .attr("transform", "translate(0," + boundsHeight + ")")
-            .call(xAxisGenerator);
-    }, [xScale, boundsHeight]);
+            .call(axisBottom(scale));
+    }, [scale]);
 
     return (
         <g
-            width={boundsWidth}
-            height={boundsHeight}
+            className="sg-graph-xaxis"
             ref={axesRef}
-            transform={`translate(${margin.left}, ${margin.top})`}
+            transform={`translate(0, ${height - margin.bottom})`}
         />
     );
 }

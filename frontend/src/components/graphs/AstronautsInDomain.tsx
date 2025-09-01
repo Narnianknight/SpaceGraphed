@@ -1,8 +1,8 @@
 import DateXAxis from "../DateXAxis.tsx";
 import YAxis from "../YAxis.tsx";
-import {useMemo} from "react";
+import {useMemo, useState} from "react";
 
-import {scaleLinear, scaleTime, select} from "d3";
+import {scaleLinear, scaleTime, select, zoom, ZoomTransform, type D3ZoomEvent} from "d3";
 import ISS from './ISS.json';
 
 type Segment = {
@@ -20,16 +20,20 @@ export default function AstronautsInDomain({width, height}:
 }) {
 
     const margin = { top: 20, right: 20, bottom: 40, left: 40 };
-    const boundsWidth = width - margin.right - margin.left;
-    const boundsHeight = height - margin.top - margin.bottom;
+    const rangeTop = ISS.rangeMaximum * 1.1;
+    const [zoomTransform, setZoomTransform] = useState(new ZoomTransform(1, 1, 1));
+
+    const baseXScale = useMemo(() => {
+        return scaleTime()
+            .domain([new Date(ISS.data[0].renderRange[0]), new Date(ISS.data[ISS.data.length - 1].renderRange[1])])
+            .range([margin.left, width - margin.right]);
+    }, [margin.left, margin.right, width]);
 
     const xScale = useMemo(() => {
-        return scaleTime().domain([new Date(ISS[0].renderRange[0]), new Date(ISS[ISS.length - 1].renderRange[1])]).range([0, boundsWidth]);
-    }, [boundsWidth]);
+        return zoomTransform.rescaleX(baseXScale);
+    }, [baseXScale, zoomTransform]);
 
-    const yScale = useMemo(() => {
-        return scaleLinear().domain([0, 3]).range([boundsHeight, 0]);
-    }, [boundsHeight]);
+    const yScale = scaleLinear().domain([0, rangeTop]).range([height - margin.bottom, margin.top]);
 
     function scaleDate(d: Segment): number {
         return xScale(new Date(d.renderRange[0]));
@@ -44,26 +48,36 @@ export default function AstronautsInDomain({width, height}:
     }
 
     function colorScale(d: Segment): string {
-        return "var(--sg-country-" + d.citizenship.toLowerCase();
+        return "var(--sg-country-" + d.citizenship.toLowerCase() + ")";
+    }
+
+    function handleZoom(e: D3ZoomEvent<SVGSVGElement, unknown>): void {
+        setZoomTransform(e.transform);
     }
 
     function formatDate(dateString: string): string {
         const date = new Date(dateString);
         const pad = (n: number) => n.toString().padStart(2, "0");
-
         return date.getUTCFullYear() +
-        "-" + pad(date.getUTCMonth() + 1) +
-        "-" + pad(date.getUTCDate()) +
-        " " + pad(date.getUTCHours()) +
-        ":" + pad(date.getUTCMinutes()) +
-        ":" + pad(date.getUTCSeconds())
+            "-" + pad(date.getUTCMonth() + 1) +
+            "-" + pad(date.getUTCDate()) +
+            " " + pad(date.getUTCHours()) +
+            ":" + pad(date.getUTCMinutes()) +
+            ":" + pad(date.getUTCSeconds());
     }
+    const one: number = yScale(rangeTop - 1) - margin.top;
 
-    const one = yScale(3 - 1);
+    const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
+
+    select<SVGSVGElement, unknown>(".sg-graph").call(zoom<SVGSVGElement, unknown>()
+        .scaleExtent([1, 10])
+        .translateExtent(extent)
+        .extent(extent)
+        .on("zoom", handleZoom));
 
     select(".sg-graph-content")
         .selectAll("rect")
-        .data(ISS)
+        .data(ISS.data)
         .join("rect")
         .attr("x", scaleDate)
         .attr("y", scaleQuantity)
@@ -79,9 +93,16 @@ export default function AstronautsInDomain({width, height}:
 
     return (
         <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
-            <g className="sg-graph-content" transform={`translate(${margin.left}, ${margin.top})`}/>
-            <DateXAxis margin={margin} boundsWidth={boundsWidth} boundsHeight={boundsHeight} scale={xScale} />
-            <YAxis margin={margin} boundsWidth={boundsWidth} boundsHeight={boundsHeight} scale={yScale}/>
+            <defs>
+                <clipPath id="content-clip">
+                    <rect x={margin.left} y={margin.top} width={width - margin.left - margin.right} height={height - margin.top - margin.bottom}/>
+                </clipPath>
+            </defs>
+            <g clipPath="url(#content-clip)">
+                <g className="sg-graph-content"/>
+            </g>
+            <DateXAxis margin={margin} height={height} scale={xScale} />
+            <YAxis margin={margin} scale={yScale}/>
         </svg>
     );
 }
