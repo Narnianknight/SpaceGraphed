@@ -2,8 +2,18 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  server: {
-    port: 80
-  },
   plugins: [react()],
+  server: {
+    port: 80,
+    proxy: {
+      "/astronauts": {
+        target: "http://localhost:8080",
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    outDir: "../backend/src/main/resources/static",
+    emptyOutDir: true,
+  },
 })

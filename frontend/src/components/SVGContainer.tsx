@@ -1,8 +1,9 @@
 import "/src/colors.css";
 import {useEffect, useRef, useState} from "react";
-import AstronautsInDomain from "./graphs/AstronautsInDomain.tsx";
+import AstronautsInDomain, {type Segment} from "./graphs/AstronautsInDomain.tsx";
 
 export default function SVGContainer() {
+
     const containerRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
 
@@ -21,9 +22,24 @@ export default function SVGContainer() {
         return () => observer.disconnect();
     }, []);
 
+    const [domain, setDomain] = useState<{
+        rangeMaximum: number;
+        data: Segment[];
+    }>();
+
+    useEffect(() => {
+        fetch("/astronauts/iss")
+            .then((response) => response.json())
+            .then((data: {
+                rangeMaximum: number;
+                data: Segment[];
+            }) => setDomain(data))
+            .catch(console.error);
+    }, []);
+
     return (
         <div ref={containerRef}>
-            <AstronautsInDomain width={width} height={width / 2} />
+            {domain && <AstronautsInDomain width={width} height={width / 2} domain={domain}/>}
         </div>
     );
 }

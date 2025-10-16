@@ -3,31 +3,35 @@ import YAxis from "../YAxis.tsx";
 import {useMemo, useState} from "react";
 
 import {scaleLinear, scaleTime, select, zoom, ZoomTransform, type D3ZoomEvent} from "d3";
-import ISS from './ISS.json';
 
-type Segment = {
+export type Segment = {
     renderRange: string[];
     dateRange: string[];
     name: string;
     citizenship: string,
+    mission: string,
     index: number;
 }
 
-export default function AstronautsInDomain({width, height}:
-{
-    width: number,
-    height: number
-}) {
+export default function AstronautsInDomain({width, height, domain}:
+        {
+           width: number,
+           height: number,
+           domain: {
+               rangeMaximum: number;
+               data: Segment[];
+           }
+       }) {
 
     const margin = { top: 20, right: 20, bottom: 40, left: 40 };
-    const rangeTop = ISS.rangeMaximum * 1.1;
+    const rangeTop = domain.rangeMaximum * 1.1;
     const [zoomTransform, setZoomTransform] = useState(new ZoomTransform(1, 1, 1));
 
     const baseXScale = useMemo(() => {
         return scaleTime()
-            .domain([new Date(ISS.data[0].renderRange[0]), new Date(ISS.data[ISS.data.length - 1].renderRange[1])])
+            .domain([new Date(domain.data[0].renderRange[0]), new Date(domain.data[domain.data.length - 1].renderRange[1])])
             .range([margin.left, width - margin.right]);
-    }, [margin.left, margin.right, width]);
+    }, [domain.data, margin.left, margin.right, width]);
 
     const xScale = useMemo(() => {
         return zoomTransform.rescaleX(baseXScale);
@@ -77,7 +81,7 @@ export default function AstronautsInDomain({width, height}:
 
     select(".sg-graph-content")
         .selectAll("rect")
-        .data(ISS.data)
+        .data(domain.data)
         .join("rect")
         .attr("x", scaleDate)
         .attr("y", scaleQuantity)
@@ -87,6 +91,7 @@ export default function AstronautsInDomain({width, height}:
         .append("title")
         .text(d => d.name + "\n" +
             d.citizenship + "\n" +
+            d.mission + "\n" +
             formatDate(d.dateRange[0]) + " - " + formatDate(d.dateRange[1]) + "\n" +
             ((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3) + " days"
         );
