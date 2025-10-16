@@ -25,7 +25,7 @@ import java.util.Map;
  * An event described by a vague date may fall any time within the duration of the most specific field.
  * A question mark indicates that the possible times are extended in one interval in either direction
  */
-public class VagueDate {
+public class VagueDate implements Comparable<VagueDate> {
 
     enum Precision {
         NONE,
@@ -149,9 +149,9 @@ public class VagueDate {
      * @return the earliest possible date and time within the vague date uncertainty interval
      */
     public LocalDateTime getBeginning() {
-        LocalDateTime baseDateTime = getBaseDateTime();
-        if (this.isCurrent) return baseDateTime;
-        if (!this.isUncertain) return baseDateTime;
+        LocalDateTime baseDateTime = toLocalDateTime();
+        if (isCurrent) return baseDateTime;
+        if (!isUncertain) return baseDateTime;
 
         return switch (precision) {
             case DECADE -> baseDateTime.minusYears(10);
@@ -169,8 +169,8 @@ public class VagueDate {
      * @return the approximate midpoint of the vague date uncertainty interval
      */
     public LocalDateTime getMidpoint() {
-        LocalDateTime baseDateTime = getBaseDateTime();
-        if (this.isCurrent) return baseDateTime;
+        LocalDateTime baseDateTime = toLocalDateTime();
+        if (isCurrent) return baseDateTime;
 
         return switch (precision) {
             case DECADE -> baseDateTime.plusYears(5);
@@ -188,9 +188,9 @@ public class VagueDate {
      * @return the latest possible date and time within the vague date uncertainty interval
      */
     public LocalDateTime getEnd() {
-        LocalDateTime baseDateTime = getBaseDateTime();
-        if (this.isCurrent) return baseDateTime;
-        int multiplier = this.isUncertain ? 2 : 1;
+        LocalDateTime baseDateTime = toLocalDateTime();
+        if (isCurrent) return baseDateTime;
+        int multiplier = isUncertain ? 2 : 1;
 
         return switch (precision) {
             case DECADE -> baseDateTime.plusYears(10 * multiplier);
@@ -207,25 +207,25 @@ public class VagueDate {
     /**
      * @return a {@link LocalDateTime} based on the beginning of vague date, ignoring the uncertainty flag
      */
-    public LocalDateTime getBaseDateTime() {
-        if (this.isCurrent) {
+    public LocalDateTime toLocalDateTime() {
+        if (isCurrent) {
             return LocalDateTime.now();
-        } else if (this.decade != null) {
-            return LocalDateTime.of(this.decade, 1, 1, 0, 0);
-        } else if (this.quarter != null) {
-            return LocalDateTime.of(this.year, this.quarter * 3 - 2, 1, 0, 0);
-        } else if (this.second != null) {
-            return LocalDateTime.of(this.year, this.month, this.day, this.hour, this.minute, this.second);
-        } else if (this.minute != null) {
-            return LocalDateTime.of(this.year, this.month, this.day, this.hour, this.minute);
-        } else if (this.hour != null) {
-            return LocalDateTime.of(this.year, this.month, this.day, this.hour, 0);
-        } else if (this.day != null) {
-            return LocalDateTime.of(this.year, this.month, this.day, 0, 0);
-        } else if (this.month != null) {
-            return LocalDateTime.of(this.year, this.month, 1, 0, 0);
-        } else if (this.year != null) {
-            return LocalDateTime.of(this.year, 1, 1, 0, 0);
+        } else if (decade != null) {
+            return LocalDateTime.of(decade, 1, 1, 0, 0);
+        } else if (quarter != null) {
+            return LocalDateTime.of(year, quarter * 3 - 2, 1, 0, 0);
+        } else if (second != null) {
+            return LocalDateTime.of(year, month, day, hour, minute, second);
+        } else if (minute != null) {
+            return LocalDateTime.of(year, month, day, hour, minute);
+        } else if (hour != null) {
+            return LocalDateTime.of(year, month, day, hour, 0);
+        } else if (day != null) {
+            return LocalDateTime.of(year, month, day, 0, 0);
+        } else if (month != null) {
+            return LocalDateTime.of(year, month, 1, 0, 0);
+        } else if (year != null) {
+            return LocalDateTime.of(year, 1, 1, 0, 0);
         } else {
             return LocalDateTime.of(0, 1, 1, 0, 0);
         }
@@ -239,17 +239,17 @@ public class VagueDate {
      * @return a vague date string
      */
     public String toString() {
-        if (this.decade != null) return this.decade + "s" + (this.isUncertain ? "?" : "");
+        if (decade != null) return decade + "s" + (isUncertain ? "?" : "");
 
         StringBuilder builder = new StringBuilder();
-        if (this.year != null) builder.append(this.year);
-        if (this.quarter != null) builder.append(" Q").append(this.quarter);
-        if (this.month != null) builder.append(" ").append(NUMBER_MONTH.get(this.month));
-        if (this.day != null) builder.append(this.day < 10 ? "  " : " ").append(this.day);
-        if (this.hour != null) builder.append(" ").append(String.format("%02d", this.hour)).append(String.format("%02d", this.minute));
-        if (this.second != null) builder.append(":").append(this.second);
-        if (this.isUncertain) builder.append("?");
-        else if (this.isCurrent) builder.append("*");
+        if (year != null) builder.append(year);
+        if (quarter != null) builder.append(" Q").append(quarter);
+        if (month != null) builder.append(" ").append(NUMBER_MONTH.get(month));
+        if (day != null) builder.append(day < 10 ? "  " : " ").append(day);
+        if (hour != null) builder.append(" ").append(String.format("%02d", hour)).append(String.format("%02d", minute));
+        if (second != null) builder.append(":").append(second);
+        if (isUncertain) builder.append("?");
+        else if (isCurrent) builder.append("*");
         return builder.toString();
     }
 
@@ -266,5 +266,10 @@ public class VagueDate {
                 hour == null &&
                 minute == null &&
                 second == null;
+    }
+
+    @Override
+    public int compareTo(VagueDate otherVagueDate) {
+        return toLocalDateTime().compareTo(otherVagueDate.toLocalDateTime());
     }
 }

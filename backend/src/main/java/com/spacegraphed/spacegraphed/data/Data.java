@@ -1,8 +1,10 @@
 package com.spacegraphed.spacegraphed.data;
 
+import com.spacegraphed.spacegraphed.graph.AstronautGraph;
 import com.spacegraphed.spacegraphed.util.Network;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -15,7 +17,7 @@ public class Data {
     private static final String RIDE_URL = "https://planet4589.org/space/astro/tsv/rides.tsv";
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
-    public static void buildDataset() {
+    public static AstronautGraph buildDataset() {
         ArrayList<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
         ArrayList<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
         ArrayList<Organization> countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
@@ -48,6 +50,8 @@ public class Data {
             }
         }
 
+        Collections.sort(segments);
+
         // Remove non-country organizations and consolidate country versions
         countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode));
 
@@ -59,6 +63,9 @@ public class Data {
             return isNotHuman;
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
+
+        AstronautGraph astronautsOnIss = new AstronautGraph(segments, "ISS");
+        return astronautsOnIss;
     }
 
     private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {

@@ -30,18 +30,18 @@ public class Astronaut {
      * @param fields A list of elements from one astronaut row
      */
     public Astronaut(List<String> fields) {
-        this.astronautId = fields.get(0);
-        this.name = generateName(fields.get(1));
-        this.commonName = generateCommonName(fields.get(1));
-        this.sex = fields.get(11);
-        this.birthDate = VagueDate.parse(fields.get(3));
-        this.deathDate = VagueDate.parse(fields.get(4));
-        this.citizenship = consolidateCodes(fields.get(5).equals("?") ? null : fields.get(5).replace("?", ""));
-        this.status = fields.get(7);
-        this.numberOfFlights = Integer.parseInt(fields.get(8));
-        this.numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
-        this.duration = Utilities.parseDuration(fields.get(10));
-        this.flag = fields.get(14);
+        astronautId = fields.get(0);
+        name = generateName(fields.get(1));
+        commonName = generateCommonName(fields.get(1));
+        sex = fields.get(11);
+        birthDate = VagueDate.parse(fields.get(3));
+        deathDate = VagueDate.parse(fields.get(4));
+        citizenship = consolidateCodes(fields.get(5).equals("?") ? null : fields.get(5).replace("?", ""));
+        status = fields.get(7);
+        numberOfFlights = Integer.parseInt(fields.get(8));
+        numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
+        duration = Utilities.parseDuration(fields.get(10));
+        flag = fields.get(14);
     }
 
     /**
@@ -77,7 +77,7 @@ public class Astronaut {
         if (Name.contains(" '")) {
             name = Utilities.match(Name, "(?<=\\s').+(?=')") +
                     (Utilities.match(Name, "(?<=\\s').+(?=')").contains(" ") ? "" :
-                    " " + Utilities.match(Name, "^.+?(?=,\\s)"));
+                            " " + Utilities.match(Name, "^.+?(?=,\\s)"));
         } else if (Name.contains("*")) {
             name = Utilities.match(Name, "(?<=\\*).+?(?=,|\\s)") +
                     " " + Utilities.match(Name, "^.+?(?=,\\s)");
@@ -114,6 +114,6 @@ public class Astronaut {
     }
 
     public String toString() {
-        return this.name;
+        return name;
     }
 }

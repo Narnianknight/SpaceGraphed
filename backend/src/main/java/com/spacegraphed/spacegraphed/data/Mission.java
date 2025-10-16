@@ -17,15 +17,15 @@ public class Mission {
     public ArrayList<Ride> rides = new ArrayList<>();
 
     public Mission(List<String> fields) {
-        this.hsfId = fields.get(0);
-        this.name = fields.get(4);
-        this.beginningDate = VagueDate.parse(fields.get(5));
-        this.endDate = VagueDate.parse(fields.get(6));
-        this.program = fields.get(11);
-        this.type = fields.get(16);
+        hsfId = fields.get(0);
+        name = fields.get(4);
+        beginningDate = VagueDate.parse(fields.get(5));
+        endDate = VagueDate.parse(fields.get(6));
+        program = fields.get(11);
+        type = fields.get(16);
     }
 
     public String toString() {
-        return this.name;
+        return name;
     }
 }
