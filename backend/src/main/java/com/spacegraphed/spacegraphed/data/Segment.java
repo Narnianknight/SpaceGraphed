@@ -26,12 +26,8 @@ public class Segment implements Comparable<Segment> {
         endDate = VagueDate.parse(fields.get(8));
     }
 
-    public boolean isDocking() {
-        return endSegment.startsWith("Docked with") || endSegment.startsWith("Redocked with");
-    }
-
-    public boolean isUndocking() {
-        return endSegment.startsWith("Transfer to");
+    public boolean isInOrbit() {
+        return endSegment.matches("In orbit");
     }
 
     public boolean dockedWith(String domain) {

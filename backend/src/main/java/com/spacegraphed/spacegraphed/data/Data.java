@@ -64,8 +64,7 @@ public class Data {
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
 
-        AstronautGraph astronautsOnIss = new AstronautGraph(segments, "ISS");
-        return astronautsOnIss;
+        return new AstronautGraph(segments, "ISS");
     }
 
     private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {

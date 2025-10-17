@@ -1,5 +1,7 @@
 package com.spacegraphed.spacegraphed.util;
 
+import com.spacegraphed.spacegraphed.SpaceGraphedApplication;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -35,7 +37,13 @@ public class Network {
         String line;
         try {
             while ((line = reader.readLine()) != null) {
-                if (line.startsWith("#")) continue;
+                if (line.startsWith("#")) {
+                    if (line.matches("# Updated .+")) {
+                        VagueDate date = VagueDate.parse(line.split("# Updated ")[1]);
+                        if (date.isAfter(SpaceGraphedApplication.gcatLastUpdate)) SpaceGraphedApplication.gcatLastUpdate = date;
+                    }
+                    continue;
+                }
                 data.add(Arrays.stream(line.split("\t")).map(String::strip).toList());
             }
         } catch (IOException ignored) {}

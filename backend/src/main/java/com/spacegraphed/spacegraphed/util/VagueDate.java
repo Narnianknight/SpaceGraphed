@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A date with varying possible levels of precision, as described at
@@ -232,28 +233,6 @@ public class VagueDate implements Comparable<VagueDate> {
     }
 
     /**
-     * Converts a vague date to a string.
-     * The result is in the same format as the one used by GCAT, that is
-     * {@code YYYY MMM (D)D hhmm:ss(?)(*)}, {@code YYYY QQ(?)}, or {@code YYYYs(?)}
-     * (items in parentheses optional). Only elements up to the most specific are included.
-     * @return a vague date string
-     */
-    public String toString() {
-        if (decade != null) return decade + "s" + (isUncertain ? "?" : "");
-
-        StringBuilder builder = new StringBuilder();
-        if (year != null) builder.append(year);
-        if (quarter != null) builder.append(" Q").append(quarter);
-        if (month != null) builder.append(" ").append(NUMBER_MONTH.get(month));
-        if (day != null) builder.append(day < 10 ? "  " : " ").append(day);
-        if (hour != null) builder.append(" ").append(String.format("%02d", hour)).append(String.format("%02d", minute));
-        if (second != null) builder.append(":").append(second);
-        if (isUncertain) builder.append("?");
-        else if (isCurrent) builder.append("*");
-        return builder.toString();
-    }
-
-    /**
      * Returns true if all the time fields are null
      * @return true if the {@code vagueDate} is null
      */
@@ -268,8 +247,58 @@ public class VagueDate implements Comparable<VagueDate> {
                 second == null;
     }
 
+    public boolean isAfter (VagueDate otherVagueDate) {
+        return toLocalDateTime().isAfter(otherVagueDate.toLocalDateTime());
+    }
+
     @Override
     public int compareTo(VagueDate otherVagueDate) {
         return toLocalDateTime().compareTo(otherVagueDate.toLocalDateTime());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        VagueDate vagueDate = (VagueDate) o;
+        return isUncertain == vagueDate.isUncertain &&
+                isCurrent == vagueDate.isCurrent &&
+                Objects.equals(decade, vagueDate.decade) &&
+                Objects.equals(year, vagueDate.year) &&
+                Objects.equals(quarter, vagueDate.quarter) &&
+                Objects.equals(month, vagueDate.month) &&
+                Objects.equals(day, vagueDate.day) &&
+                Objects.equals(hour, vagueDate.hour) &&
+                Objects.equals(minute, vagueDate.minute) &&
+                Objects.equals(second, vagueDate.second) &&
+                precision == vagueDate.precision;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(decade, year, quarter, month, day, hour, minute, second, isUncertain, isCurrent, precision);
+    }
+
+    /**
+     * Converts a vague date to a string.
+     * The result is in the same format as the one used by GCAT, that is
+     * {@code YYYY MMM (D)D hhmm:ss(?)(*)}, {@code YYYY QQ(?)}, or {@code YYYYs(?)}
+     * (items in parentheses optional). Only elements up to the most specific are included.
+     * @return a vague date string
+     */
+    @Override
+    public String toString() {
+        if (decade != null) return decade + "s" + (isUncertain ? "?" : "");
+
+        StringBuilder builder = new StringBuilder();
+        if (year != null) builder.append(year);
+        if (quarter != null) builder.append(" Q").append(quarter);
+        if (month != null) builder.append(" ").append(NUMBER_MONTH.get(month));
+        if (day != null) builder.append(day < 10 ? "  " : " ").append(day);
+        if (hour != null) builder.append(" ").append(String.format("%02d", hour)).append(String.format("%02d", minute));
+        if (second != null) builder.append(":").append(second);
+        if (isUncertain) builder.append("?");
+        else if (isCurrent) builder.append("*");
+        return builder.toString();
     }
 }

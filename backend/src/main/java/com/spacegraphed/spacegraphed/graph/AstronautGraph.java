@@ -1,7 +1,9 @@
 package com.spacegraphed.spacegraphed.graph;
 
+import com.spacegraphed.spacegraphed.SpaceGraphedApplication;
 import com.spacegraphed.spacegraphed.data.Segment;
 import com.spacegraphed.spacegraphed.util.VagueDate;
+import org.javatuples.Pair;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -36,42 +38,54 @@ public class AstronautGraph {
         rangeMaximum = 0;
         data = new ArrayList<>();
 
-        LinkedHashMap<String, Segment> astronautInDomainBuffer = new LinkedHashMap<>();
+        LinkedHashMap<String, Pair<VagueDate, Segment>> astronautsInDomainBuffer = new LinkedHashMap<>();
 
+        VagueDate lastUndockingDate = null;
         for (Segment segment : segments) {
             if (segment.dockedWith(domain)) {
-                astronautInDomainBuffer.put(segment.rideRoleCode, segment);
-            } else if (segment.isLanding() && astronautInDomainBuffer.containsKey(segment.rideRoleCode)) {
-                buildGraphSegmentStack(segment.rideRoleCode, astronautInDomainBuffer);
+                astronautsInDomainBuffer.put(segment.rideRoleCode, new Pair<>(segment.endDate, segment));
+            } else if ((segment.isLanding() || segment.isInOrbit()) && astronautsInDomainBuffer.containsKey(segment.rideRoleCode)) {
+                lastUndockingDate = buildGraphSegmentStack(segment, astronautsInDomainBuffer, lastUndockingDate);
             }
         }
-        return;
     }
 
-    private void buildGraphSegmentStack(String rideRoleCode, LinkedHashMap<String, Segment> astronautInDomainBuffer) {
-        boolean shiftDown = false;
-        int bufferIndex = 0;
-
-        for (String roleCode : astronautInDomainBuffer.keySet()) {
-            bufferIndex++;
-            if (roleCode.equals(rideRoleCode)) {
-                shiftDown = true;
-            }
-            if (shiftDown) {
-                AstronautGraphSegment astronautGraphSegment = new AstronautGraphSegment(
-                        astronautInDomainBuffer.get(roleCode).ride.segments.getFirst().beginningDate,
-                        astronautInDomainBuffer.get(roleCode).ride.segments.getLast().endDate,
-                        astronautInDomainBuffer.get(roleCode).ride.segments.getFirst().beginningDate,
-                        astronautInDomainBuffer.get(roleCode).ride.segments.getLast().endDate,
-                        astronautInDomainBuffer.get(roleCode).ride.astronaut.commonName,
-                        astronautInDomainBuffer.get(roleCode).ride.astronaut.citizenship,
-                        astronautInDomainBuffer.get(roleCode).ride.mission.name,
-                        bufferIndex
-                );
-                data.add(astronautGraphSegment);
-                rangeMaximum = Math.max(rangeMaximum, bufferIndex);
-            }
+    private VagueDate buildGraphSegmentStack(Segment landingSegment, LinkedHashMap<String, Pair<VagueDate, Segment>> astronautsInDomainBuffer, VagueDate lastUndockingDate) {
+        if (landingSegment.beginningDate.equals(lastUndockingDate) && !landingSegment.isInOrbit()) {
+            astronautsInDomainBuffer.remove(landingSegment.rideRoleCode);
+            return lastUndockingDate;
         }
-        astronautInDomainBuffer.remove(rideRoleCode);
+
+        boolean allSoFarRemainInDomain = true;
+        int bufferIndex = 0;
+        for (String roleCode : astronautsInDomainBuffer.keySet()) {
+            bufferIndex++;
+            Segment segment = astronautsInDomainBuffer.get(roleCode).getValue1();
+
+            if (segment.ride.segments.getLast().beginningDate.equals(landingSegment.beginningDate)) {
+                allSoFarRemainInDomain = false;
+                lastUndockingDate = landingSegment.beginningDate;
+            }
+            if (allSoFarRemainInDomain) continue;
+
+            AstronautGraphSegment astronautGraphSegment = new AstronautGraphSegment(
+                    astronautsInDomainBuffer.get(roleCode).getValue0(),
+                    (landingSegment.rideRoleCode.equals(roleCode) && landingSegment.isInOrbit()) ? SpaceGraphedApplication.gcatLastUpdate : lastUndockingDate,
+                    segment.endDate,
+                    (landingSegment.rideRoleCode.equals(roleCode) && landingSegment.isInOrbit()) ? SpaceGraphedApplication.gcatLastUpdate : segment.ride.segments.getLast().beginningDate,
+                    segment.ride.astronaut.commonName,
+                    segment.ride.astronaut.citizenship,
+                    segment.ride.mission.name,
+                    bufferIndex
+            );
+
+            astronautsInDomainBuffer.put(roleCode, new Pair<>(lastUndockingDate, segment));
+            data.add(astronautGraphSegment);
+            rangeMaximum = Math.max(rangeMaximum, bufferIndex);
+        }
+        if (!landingSegment.isInOrbit()) {
+            astronautsInDomainBuffer.remove(landingSegment.rideRoleCode);
+        }
+        return lastUndockingDate;
     }
 }
