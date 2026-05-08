@@ -4,8 +4,11 @@ import {useMemo, useState} from "react";
 
 import {scaleLinear, scaleTime, select, zoom, ZoomTransform, type D3ZoomEvent} from "d3";
 
-export type Segment = {
+export type SectionStack = {
     renderRange: string[];
+    sections: Section[];
+}
+export type Section = {
     dateRange: string[];
     name: string;
     citizenship: string,
@@ -14,14 +17,16 @@ export type Segment = {
 }
 
 export default function AstronautsInDomain({width, height, domain}:
-        {
-           width: number,
-           height: number,
-           domain: {
-               rangeMaximum: number;
-               data: Segment[];
-           }
-       }) {
+                                           {
+                                               width: number,
+                                               height: number,
+                                               domain: {
+                                                   domainMinimum: string;
+                                                   domainMaximum: string;
+                                                   rangeMaximum: number;
+                                                   data: SectionStack[];
+                                               }
+                                           }) {
 
     const margin = { top: 20, right: 20, bottom: 40, left: 40 };
     const rangeTop = domain.rangeMaximum * 1.1;
@@ -29,9 +34,9 @@ export default function AstronautsInDomain({width, height, domain}:
 
     const baseXScale = useMemo(() => {
         return scaleTime()
-            .domain([new Date(domain.data[0].renderRange[0]), new Date(domain.data[domain.data.length - 1].renderRange[1])])
+            .domain([new Date(domain.domainMinimum), new Date(domain.data[domain.data.length - 1].renderRange[1])])
             .range([margin.left, width - margin.right]);
-    }, [domain.data, margin.left, margin.right, width]);
+    }, [domain.data, domain.domainMinimum, margin.left, margin.right, width]);
 
     const xScale = useMemo(() => {
         return zoomTransform.rescaleX(baseXScale);
@@ -39,19 +44,15 @@ export default function AstronautsInDomain({width, height, domain}:
 
     const yScale = scaleLinear().domain([0, rangeTop]).range([height - margin.bottom, margin.top]);
 
-    function scaleDate(d: Segment): number {
+    function scaleDate(d: SectionStack): number {
         return xScale(new Date(d.renderRange[0]));
     }
 
-    function scaleQuantity(d: Segment): number {
-        return yScale(d.index);
-    }
-
-    function segmentDuration(d: Segment): number {
+    function segmentDuration(d: SectionStack): number {
         return xScale(new Date(d.renderRange[1])) - xScale(new Date(d.renderRange[0]));
     }
 
-    function colorScale(d: Segment): string {
+    function colorScale(d: Section): string {
         return "var(--sg-country-" + d.citizenship.toLowerCase() + ")";
     }
 
@@ -69,26 +70,41 @@ export default function AstronautsInDomain({width, height, domain}:
             ":" + pad(date.getUTCMinutes()) +
             ":" + pad(date.getUTCSeconds());
     }
+
+    function parent(nodes: SVGRectElement[] | ArrayLike<SVGRectElement>, i: number): SectionStack {
+        return select(nodes[i].parentNode as SVGGElement).datum() as SectionStack;
+    }
+
     const one: number = yScale(rangeTop - 1) - margin.top;
 
     const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
 
     select<SVGSVGElement, unknown>(".sg-graph").call(zoom<SVGSVGElement, unknown>()
-        .scaleExtent([1, 10])
+        .scaleExtent([1, 20])
         .translateExtent(extent)
         .extent(extent)
         .on("zoom", handleZoom));
 
-    select(".sg-graph-content")
-        .selectAll("rect")
+    const stacks = select(".sg-graph-content")
+        .selectAll<SVGGElement, SectionStack>(".sg-section-stack")
         .data(domain.data)
+        .join("g")
+        .attr("class", "sg-section-stack")
+
+    stacks
+        .selectAll<SVGRectElement, Section>("rect")
+        .data(d => d.sections)
         .join("rect")
-        .attr("x", scaleDate)
-        .attr("y", scaleQuantity)
-        .attr("width", segmentDuration)
+        .attr("x", (_d, i, nodes) => scaleDate(parent(nodes, i)))
+        .attr("y", (_d, i) => yScale(i + 1))
+        .attr("width", (_d, i, nodes) => segmentDuration(parent(nodes, i)))
         .attr("height", one)
+        .attr("class", d => d.name)
         .style("fill", colorScale)
-        .append("title")
+        .style("fill-opacity", 1)
+        .selectAll("title")
+        .data(d => [d])
+        .join("title")
         .text(d => d.name + "\n" +
             d.citizenship + "\n" +
             d.mission + "\n" +
