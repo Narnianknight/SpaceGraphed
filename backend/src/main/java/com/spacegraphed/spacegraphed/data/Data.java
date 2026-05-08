@@ -18,18 +18,18 @@ public class Data {
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
     public static AstronautGraph buildDataset() {
-        ArrayList<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
-        ArrayList<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
-        ArrayList<Organization> countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
-        ArrayList<Ride> rides = buildDataArrayList(RIDE_URL, Ride::new);
-        ArrayList<Segment> segments = buildDataArrayList(SEGMENT_URL, Segment::new);
+        List<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
+        List<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
+        List<Organization> countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
+        List<Ride> rides = buildDataArrayList(RIDE_URL, Ride::new);
+        List<Segment> segments = buildDataArrayList(SEGMENT_URL, Segment::new);
 
         TreeMap<String, Astronaut> astronautTreeMap = new TreeMap<>();
         TreeMap<String, Mission> missionTreeMap = new TreeMap<>();
         TreeMap<String, Ride> rideTreeMap = new TreeMap<>();
         astronauts.forEach(astronaut -> astronautTreeMap.put(astronaut.astronautId, astronaut));
         missions.forEach(mission -> missionTreeMap.put(mission.hsfId, mission));
-        rides.forEach(ride -> rideTreeMap.put(ride.rideRoleCode, ride));
+        rides.forEach(ride -> rideTreeMap.put(ride.roleCode, ride));
 
         for (Ride ride : rides) {
             ride.mission = missionTreeMap.get(ride.hsfId);
@@ -52,7 +52,7 @@ public class Data {
 
         Collections.sort(segments);
 
-        // Remove non-country organizations and consolidate country versions
+        // Remove non-country organizations and consolidate country versions (Germany, USSR))
         countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode));
 
         // Remove chimpanzees
@@ -64,11 +64,19 @@ public class Data {
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
 
-        return new AstronautGraph(segments, "ISS");
+        return new AstronautGraph(missions, "ISS");
     }
 
-    private static <T> ArrayList<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {
-        ArrayList<T> items = new ArrayList<>();
+    /**
+     * Creates a list of {@code T} from the corresponding GCAT tsv resource using {@code T}'s constructor
+     *
+     * @param url the URL of the GCAT resource
+     * @param constructor the constructor of {@code T}, which takes the entries of a GCAT tsv file row
+     * @return a list of {@code T}
+     * @param <T> A GCAT datatype, e.g. astronaut, mission, ride
+     */
+    private static <T> List<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {
+        List<T> items = new ArrayList<>();
         Network.getGcatData(url).forEach(row -> items.add(constructor.apply(row)));
         return items;
     }

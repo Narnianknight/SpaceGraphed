@@ -1,91 +1,187 @@
 package com.spacegraphed.spacegraphed.graph;
 
-import com.spacegraphed.spacegraphed.SpaceGraphedApplication;
-import com.spacegraphed.spacegraphed.data.Segment;
+import com.spacegraphed.spacegraphed.data.Mission;
+import com.spacegraphed.spacegraphed.data.Ride;
 import com.spacegraphed.spacegraphed.util.VagueDate;
-import org.javatuples.Pair;
+import org.javatuples.Triplet;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.*;
 
+/**
+ * An area graph displaying the number and nationality of astronauts in space or on a station over time.
+ */
 public class AstronautGraph {
 
-    public int rangeMaximum;
-    public ArrayList<AstronautGraphSegment> data;
+    public LocalDateTime domainMinimum;
+    public LocalDateTime domainMaximum;
+    public int rangeMaximum = 0;
+    public List<AstronautGraphSectionStack> data;
 
-    public static class AstronautGraphSegment {
-        public ArrayList<LocalDateTime> renderRange = new ArrayList<>();
-        public ArrayList<LocalDateTime> dateRange = new ArrayList<>();
+    /**
+     * A vertical stack of graph sections between two dates
+     */
+    public static class AstronautGraphSectionStack {
+        public List<LocalDateTime> renderRange = new ArrayList<>();
+        public List<AstronautGraphSection> sections = new ArrayList<>();
+
+        private AstronautGraphSectionStack(VagueDate beginRender, VagueDate endRender) {
+            this.renderRange.add(beginRender.toLocalDateTime());
+            this.renderRange.add(endRender.toLocalDateTime());
+        }
+
+        private void add(AstronautGraphSection section) {
+            this.sections.add(section);
+        }
+    }
+
+    /**
+     * A graph section of one astronaut
+     */
+    public static class AstronautGraphSection {
+        public List<LocalDateTime> dateRange = new ArrayList<>();
         public String name;
         public String citizenship;
         public String mission;
-        public int index;
 
-        private AstronautGraphSegment(VagueDate beginRender, VagueDate endRender, VagueDate beginDate, VagueDate endDate, String name, String citizenship, String mission, int index) {
-            renderRange.add(beginRender.toLocalDateTime());
-            renderRange.add(endRender.toLocalDateTime());
-            dateRange.add(beginDate.toLocalDateTime());
-            dateRange.add(endDate.toLocalDateTime());
+        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String mission) {
+            this.dateRange.add(beginDate.toLocalDateTime());
+            this.dateRange.add(endDate.toLocalDateTime());
             this.name = name;
             this.citizenship = citizenship;
             this.mission = mission;
-            this.index = index;
         }
     }
 
-    public AstronautGraph(ArrayList<Segment> segments, String domain) {
-        rangeMaximum = 0;
+    private static class DockingTimeComparator implements Comparator<Triplet<Ride, VagueDate, VagueDate>> {
+
+        /**
+         * Compares based on the time of docking to the station, that is, the first vague date in the triplet.
+         *
+         * @param ride1 the first object to be compared
+         * @param ride2 the second object to be compared
+         * @return the comparator value, that is the comparison of the first vague date in {@code ride1} with the
+         *      * one in {@code ride2}, in order, returning the first non-zero result, and otherwise returning zero
+         */
+        @Override
+        public int compare(Triplet<Ride, VagueDate, VagueDate> ride1, Triplet<Ride, VagueDate, VagueDate> ride2) {
+            return ride1.getValue1().compareTo(ride2.getValue1());
+        }
+    }
+
+    public AstronautGraph(List<Mission> missions, String domain) {
         data = new ArrayList<>();
 
-        LinkedHashMap<String, Pair<VagueDate, Segment>> astronautsInDomainBuffer = new LinkedHashMap<>();
-
-        VagueDate lastUndockingDate = null;
-        for (Segment segment : segments) {
-            if (segment.dockedWith(domain)) {
-                astronautsInDomainBuffer.put(segment.rideRoleCode, new Pair<>(segment.endDate, segment));
-            } else if ((segment.isLanding() || segment.isInOrbit()) && astronautsInDomainBuffer.containsKey(segment.rideRoleCode)) {
-                lastUndockingDate = buildGraphSegmentStack(segment, astronautsInDomainBuffer, lastUndockingDate);
+        LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
+        for (Mission mission : missions) {
+            if (mission.station.equals(domain)) {
+                rideSet.addAll(mission.rides);
             }
+        }
+
+        ArrayList<Triplet<Ride, VagueDate, VagueDate>> domainRides = new ArrayList<>();
+        for (Ride ride : rideSet) {
+            VagueDate beginningDate;
+            VagueDate endDate;
+            if (ride.segments.getFirst().isLanding()) {
+                beginningDate = ride.segments.getFirst().beginningDate; // Temporary, until dates for STS rides with no expedition segments are manually added
+                endDate = ride.segments.getLast().endDate;
+            } else if (ride.segments.getLast().isInOrbit()) {
+                beginningDate = ride.segments.getFirst().endDate;
+                endDate = ride.segments.getLast().endDate;
+            } else {
+                beginningDate = ride.segments.getFirst().endDate;
+                endDate = ride.segments.getLast().beginningDate;
+            }
+            domainRides.add(new Triplet<>(ride, beginningDate, endDate));
+        }
+        domainRides.sort(new DockingTimeComparator()); // Probably not necessary. Would only change order if a mission docked to a station before a mission that launched before it did
+
+        LinkedHashMap<VagueDate, AstronautGraphSectionStack> sectionStacks = new LinkedHashMap<>();
+        List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer = new ArrayList<>();
+
+        VagueDate lastSectionTransition = domainRides.getFirst().getValue1();
+
+        for (Triplet<Ride, VagueDate, VagueDate> ride : domainRides) {
+            VagueDate incomingDate = ride.getValue1();
+
+            updateSectionStacks(lastSectionTransition, incomingDate, astronautsInDomainBuffer, sectionStacks);
+            lastSectionTransition = incomingDate;
+
+            astronautsInDomainBuffer.add(ride);
+        }
+        updateSectionStacks(lastSectionTransition, VagueDate.now(), astronautsInDomainBuffer, sectionStacks);
+
+        this.data = new ArrayList<>(sectionStacks.values());
+        this.domainMinimum = this.data.getFirst().renderRange.getFirst();
+        this.domainMaximum = this.data.getLast().renderRange.getLast();
+    }
+
+    /**
+     * Check if any astronauts in the buffer undocked before the current date, remove them, and create graph section stacks up to the current date.
+     *
+     * @param lastSectionTransition the end of the previously completed section stack
+     * @param currentDate the date to check against. Usually the docking date of the next astronaut in the list
+     * @param astronautsInDomainBuffer astronauts on station at the current date
+     * @param sectionStacks map of {@code AstronautGraphSectionStack}s
+     */
+    private void updateSectionStacks(VagueDate lastSectionTransition, VagueDate currentDate, List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer, LinkedHashMap<VagueDate, AstronautGraphSectionStack> sectionStacks) {
+        while (!allInBufferRemainInDomain(astronautsInDomainBuffer, currentDate)) {
+            VagueDate earliestExitDate = currentDate;
+            for (Triplet<Ride, VagueDate, VagueDate> bufferEntry : astronautsInDomainBuffer) {
+                if (bufferEntry.getValue2().isBefore(earliestExitDate)) {
+                    earliestExitDate = bufferEntry.getValue2();
+                }
+            }
+            if (earliestExitDate.isBefore(currentDate)) {
+                buildSectionStack(lastSectionTransition, earliestExitDate, astronautsInDomainBuffer, sectionStacks);
+                lastSectionTransition = earliestExitDate;
+
+                VagueDate finalEarliestExit = earliestExitDate;
+                astronautsInDomainBuffer.removeIf(entry -> entry.getValue2().equals(finalEarliestExit));
+            }
+        }
+
+        if (lastSectionTransition.isBefore(currentDate) && !astronautsInDomainBuffer.isEmpty()) {
+            buildSectionStack(lastSectionTransition, currentDate, astronautsInDomainBuffer, sectionStacks);
         }
     }
 
-    private VagueDate buildGraphSegmentStack(Segment landingSegment, LinkedHashMap<String, Pair<VagueDate, Segment>> astronautsInDomainBuffer, VagueDate lastUndockingDate) {
-        if (landingSegment.beginningDate.equals(lastUndockingDate) && !landingSegment.isInOrbit()) {
-            astronautsInDomainBuffer.remove(landingSegment.rideRoleCode);
-            return lastUndockingDate;
+    /**
+     * Create graph sections for all astronauts in the buffer between two dates
+     *
+     * @param beginningDate the beginning of the graph section
+     * @param endDate the end of the graph section
+     * @param astronautsInDomainBuffer astronauts on station at the current date
+     * @param sectionStacks map of {@code AstronautGraphSectionStack}s
+     */
+    private void buildSectionStack(VagueDate beginningDate, VagueDate endDate, List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer, LinkedHashMap<VagueDate, AstronautGraphSectionStack> sectionStacks) {
+        sectionStacks.put(beginningDate, new AstronautGraphSectionStack(beginningDate, endDate));
+        for (Triplet<Ride, VagueDate, VagueDate> bufferEntry : astronautsInDomainBuffer) {
+            sectionStacks.get(beginningDate).add(new AstronautGraphSection(
+                    bufferEntry.getValue1(),
+                    bufferEntry.getValue2(),
+                    bufferEntry.getValue0().astronaut.commonName,
+                    bufferEntry.getValue0().astronaut.citizenship,
+                    bufferEntry.getValue0().mission.name
+            ));
         }
+        this.rangeMaximum = Math.max(this.rangeMaximum, astronautsInDomainBuffer.size());
+    }
 
-        boolean allSoFarRemainInDomain = true;
-        int bufferIndex = 0;
-        for (String roleCode : astronautsInDomainBuffer.keySet()) {
-            bufferIndex++;
-            Segment segment = astronautsInDomainBuffer.get(roleCode).getValue1();
-
-            if (segment.ride.segments.getLast().beginningDate.equals(landingSegment.beginningDate)) {
-                allSoFarRemainInDomain = false;
-                lastUndockingDate = landingSegment.beginningDate;
+    /**
+     * Check whether all astronauts in the buffer were still on station at a given date.
+     *
+     * @param astronautsInDomainBuffer astronauts on station
+     * @param date the date to check
+     * @return false if at least one astronaut undocked before {@code date}
+     */
+    private boolean allInBufferRemainInDomain(List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer, VagueDate date) {
+        for (Triplet<Ride, VagueDate, VagueDate> bufferEntry : astronautsInDomainBuffer) {
+            if (bufferEntry.getValue2().isBefore(date)) {
+                return false;
             }
-            if (allSoFarRemainInDomain) continue;
-
-            AstronautGraphSegment astronautGraphSegment = new AstronautGraphSegment(
-                    astronautsInDomainBuffer.get(roleCode).getValue0(),
-                    (landingSegment.rideRoleCode.equals(roleCode) && landingSegment.isInOrbit()) ? SpaceGraphedApplication.gcatLastUpdate : lastUndockingDate,
-                    segment.endDate,
-                    (landingSegment.rideRoleCode.equals(roleCode) && landingSegment.isInOrbit()) ? SpaceGraphedApplication.gcatLastUpdate : segment.ride.segments.getLast().beginningDate,
-                    segment.ride.astronaut.commonName,
-                    segment.ride.astronaut.citizenship,
-                    segment.ride.mission.name,
-                    bufferIndex
-            );
-
-            astronautsInDomainBuffer.put(roleCode, new Pair<>(lastUndockingDate, segment));
-            data.add(astronautGraphSegment);
-            rangeMaximum = Math.max(rangeMaximum, bufferIndex);
         }
-        if (!landingSegment.isInOrbit()) {
-            astronautsInDomainBuffer.remove(landingSegment.rideRoleCode);
-        }
-        return lastUndockingDate;
+        return true;
     }
 }

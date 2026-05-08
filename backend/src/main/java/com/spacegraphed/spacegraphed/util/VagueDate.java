@@ -2,6 +2,7 @@ package com.spacegraphed.spacegraphed.util;
 
 import org.springframework.lang.Nullable;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -25,6 +26,9 @@ import java.util.Objects;
  * </ul>
  * An event described by a vague date may fall any time within the duration of the most specific field.
  * A question mark indicates that the possible times are extended in one interval in either direction
+ * <p>
+ * A question mark indicates the date describing an event is not the end date of that event,
+ * but rather the event is ongoing.
  */
 public class VagueDate implements Comparable<VagueDate> {
 
@@ -63,7 +67,7 @@ public class VagueDate implements Comparable<VagueDate> {
      */
     private Precision precision;
 
-    private static final Map<String, Integer> MONTH_NUMBER = Map.ofEntries(
+    private static final Map<String, Integer> MONTH_TO_NUMBER = Map.ofEntries(
             Map.entry("Jan", 1),
             Map.entry("Feb", 2),
             Map.entry("Mar", 3),
@@ -78,7 +82,7 @@ public class VagueDate implements Comparable<VagueDate> {
             Map.entry("Dec", 12)
     );
 
-    private static final Map<Integer, String> NUMBER_MONTH = Map.ofEntries(
+    private static final Map<Integer, String> NUMBER_TO_MONTH = Map.ofEntries(
             Map.entry( 1,"Jan"),
             Map.entry( 2,"Feb"),
             Map.entry( 3,"Mar"),
@@ -94,12 +98,22 @@ public class VagueDate implements Comparable<VagueDate> {
     );
 
     /**
+     * Private constructor. There is no need to create vague dates without the parser.
+     */
+    private VagueDate() {}
+
+    /**
      * Obtains a vague date from a string in the vague date format
      * @param text The vague date
      * @return a {@code Duration}
      */
     public static VagueDate parse(String text) {
-        if (!text.matches("-|\\?|^\\d{1,4}([MCs]|\\s+(Q1|Q2|Q3|Q4|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(\\s+\\d{1,2}(\\.\\d{1,2})?(\\s+\\d{1,4}(h|:\\d{1,2})?(\\.\\d{1,3})?)?)?)?[*?]?$")) {
+        // Handle typo in astro.html (AS-00618)
+        if (text.equals("1950 Jan 7")) {
+            text = "1950 Jan  7";
+        }
+
+        if (!text.matches("-|\\?|^\\d{1,4}([MCs]|\\s(Q1|Q2|Q3|Q4|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)((\\s\\d{2}|\\s{2}\\d)(\\.\\d{1,2}|(\\s(\\d{1,2}h|\\d{4}((:\\d{2})(\\.\\d{1,3})?)?)))?)?)?[*?]?$")) {
             throw new DateTimeParseException(String.format("'%s' is not a valid vague date", text), text, 0);
         }
         VagueDate vagueDate = new VagueDate();
@@ -127,7 +141,7 @@ public class VagueDate implements Comparable<VagueDate> {
             vagueDate.quarter = Integer.valueOf(segments.get(1).substring(1));
             vagueDate.precision = Precision.QUARTER;
         } else {
-            vagueDate.month = MONTH_NUMBER.get(segments.get(1));
+            vagueDate.month = MONTH_TO_NUMBER.get(segments.get(1));
             vagueDate.precision = Precision.MONTH;
         }
 
@@ -151,10 +165,10 @@ public class VagueDate implements Comparable<VagueDate> {
      */
     public LocalDateTime getBeginning() {
         LocalDateTime baseDateTime = toLocalDateTime();
-        if (isCurrent) return baseDateTime;
-        if (!isUncertain) return baseDateTime;
+        if (this.isCurrent) return baseDateTime;
+        if (!this.isUncertain) return baseDateTime;
 
-        return switch (precision) {
+        return switch (this.precision) {
             case DECADE -> baseDateTime.minusYears(10);
             case YEAR -> baseDateTime.minusYears(1);
             case QUARTER -> baseDateTime.minusMonths(3);
@@ -171,9 +185,9 @@ public class VagueDate implements Comparable<VagueDate> {
      */
     public LocalDateTime getMidpoint() {
         LocalDateTime baseDateTime = toLocalDateTime();
-        if (isCurrent) return baseDateTime;
+        if (this.isCurrent) return baseDateTime;
 
-        return switch (precision) {
+        return switch (this.precision) {
             case DECADE -> baseDateTime.plusYears(5);
             case YEAR -> baseDateTime.plusMonths(6);
             case QUARTER -> baseDateTime.plusDays(45);
@@ -190,10 +204,10 @@ public class VagueDate implements Comparable<VagueDate> {
      */
     public LocalDateTime getEnd() {
         LocalDateTime baseDateTime = toLocalDateTime();
-        if (isCurrent) return baseDateTime;
-        int multiplier = isUncertain ? 2 : 1;
+        if (this.isCurrent) return baseDateTime;
+        int multiplier = this.isUncertain ? 2 : 1;
 
-        return switch (precision) {
+        return switch (this.precision) {
             case DECADE -> baseDateTime.plusYears(10 * multiplier);
             case YEAR -> baseDateTime.plusYears(multiplier);
             case QUARTER -> baseDateTime.plusMonths(3 * multiplier);
@@ -206,27 +220,44 @@ public class VagueDate implements Comparable<VagueDate> {
     }
 
     /**
+     * @return the current date and time in UTC from the system clock
+     */
+    public static VagueDate now() {
+        VagueDate now = new VagueDate();
+        LocalDateTime nowUTC = LocalDateTime.now(Clock.systemUTC().getZone());
+        now.year = nowUTC.getYear();
+        now.month = nowUTC.getMonthValue();
+        now.day = nowUTC.getDayOfMonth();
+        now.hour = nowUTC.getHour();
+        now.minute = nowUTC.getMinute();
+        now.second = nowUTC.getSecond();
+        now.precision = Precision.SECOND;
+        now.isCurrent = true;
+        return now;
+    }
+
+    /**
      * @return a {@link LocalDateTime} based on the beginning of vague date, ignoring the uncertainty flag
      */
     public LocalDateTime toLocalDateTime() {
-        if (isCurrent) {
+        if (this.isCurrent) {
             return LocalDateTime.now();
-        } else if (decade != null) {
-            return LocalDateTime.of(decade, 1, 1, 0, 0);
-        } else if (quarter != null) {
-            return LocalDateTime.of(year, quarter * 3 - 2, 1, 0, 0);
-        } else if (second != null) {
-            return LocalDateTime.of(year, month, day, hour, minute, second);
-        } else if (minute != null) {
-            return LocalDateTime.of(year, month, day, hour, minute);
-        } else if (hour != null) {
-            return LocalDateTime.of(year, month, day, hour, 0);
-        } else if (day != null) {
-            return LocalDateTime.of(year, month, day, 0, 0);
-        } else if (month != null) {
-            return LocalDateTime.of(year, month, 1, 0, 0);
-        } else if (year != null) {
-            return LocalDateTime.of(year, 1, 1, 0, 0);
+        } else if (this.decade != null) {
+            return LocalDateTime.of(this.decade, 1, 1, 0, 0);
+        } else if (this.quarter != null) {
+            return LocalDateTime.of(this.year, this.quarter * 3 - 2, 1, 0, 0);
+        } else if (this.second != null) {
+            return LocalDateTime.of(this.year, this.month, this.day, this.hour, this.minute, this.second);
+        } else if (this.minute != null) {
+            return LocalDateTime.of(this.year, this.month, this.day, this.hour, this.minute);
+        } else if (this.hour != null) {
+            return LocalDateTime.of(this.year, this.month, this.day, this.hour, 0);
+        } else if (this.day != null) {
+            return LocalDateTime.of(this.year, this.month, this.day, 0, 0);
+        } else if (this.month != null) {
+            return LocalDateTime.of(this.year, this.month, 1, 0, 0);
+        } else if (this.year != null) {
+            return LocalDateTime.of(this.year, 1, 1, 0, 0);
         } else {
             return LocalDateTime.of(0, 1, 1, 0, 0);
         }
@@ -237,46 +268,99 @@ public class VagueDate implements Comparable<VagueDate> {
      * @return true if the {@code vagueDate} is null
      */
     public boolean isNull() {
-        return decade == null &&
-                year == null &&
-                quarter == null &&
-                month == null &&
-                day == null &&
-                hour == null &&
-                minute == null &&
-                second == null;
+        return this.decade == null &&
+                this.year == null &&
+                this.quarter == null &&
+                this.month == null &&
+                this.day == null &&
+                this.hour == null &&
+                this.minute == null &&
+                this.second == null;
     }
 
-    public boolean isAfter (VagueDate otherVagueDate) {
-        return toLocalDateTime().isAfter(otherVagueDate.toLocalDateTime());
+    /**
+     * Checks if this vague date is before the specified vague date.
+     * <p>
+     * This checks to see if this vague date represents a point on the
+     * time-line before the other vague date.
+     * <pre>
+     *   VagueDate a = VagueDate.parse("2012 Jun 30 1200");
+     *   VagueDate b = VagueDate.parse("2012 Jul 01 1200");
+     *   a.isBefore(b) == true
+     *   a.isBefore(a) == false
+     *   b.isBefore(a) == false
+     * </pre>
+     * <p>
+     * This method only considers the position of the two vague dates on the time-line.
+     * It does not take into account uncertainty, currency, or precision.
+     *
+     * @param otherVagueDate  the other vague date to compare to
+     * @return true if this vague date is before the specified vague date
+     */
+    public boolean isBefore(VagueDate otherVagueDate) {
+        return this.toLocalDateTime().isBefore(otherVagueDate.toLocalDateTime());
     }
 
+    /**
+     * Compares this vague date to another vague date.
+     * <p>
+     * The comparison is primarily based on the vague date, from earliest to latest.
+     * It is "consistent with equals", as defined by {@link Comparable}.
+     * <p>
+     * This method only considers the position of the two vague dates on the time-line.
+     * It does not take into account uncertainty, currency, or precision.
+     *
+     * @param otherVagueDate the other vague date to compare to
+     */
     @Override
     public int compareTo(VagueDate otherVagueDate) {
-        return toLocalDateTime().compareTo(otherVagueDate.toLocalDateTime());
+        return this.toLocalDateTime().compareTo(otherVagueDate.toLocalDateTime());
     }
 
+    /**
+     * Checks if this vague date is equal to the specified vague date.
+     * <p>
+     * This method considers not only all time values, but also uncertainty, currency, and precision.
+     *
+     * @param o the other vague date to compare to, not null
+     * @return true if this vague date is equal to the specified vague date
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null || this.getClass() != o.getClass()) return false;
         VagueDate vagueDate = (VagueDate) o;
-        return isUncertain == vagueDate.isUncertain &&
-                isCurrent == vagueDate.isCurrent &&
-                Objects.equals(decade, vagueDate.decade) &&
-                Objects.equals(year, vagueDate.year) &&
-                Objects.equals(quarter, vagueDate.quarter) &&
-                Objects.equals(month, vagueDate.month) &&
-                Objects.equals(day, vagueDate.day) &&
-                Objects.equals(hour, vagueDate.hour) &&
-                Objects.equals(minute, vagueDate.minute) &&
-                Objects.equals(second, vagueDate.second) &&
-                precision == vagueDate.precision;
+        return Objects.equals(this.decade, vagueDate.decade) &&
+                Objects.equals(this.year, vagueDate.year) &&
+                Objects.equals(this.quarter, vagueDate.quarter) &&
+                Objects.equals(this.month, vagueDate.month) &&
+                Objects.equals(this.day, vagueDate.day) &&
+                Objects.equals(this.hour, vagueDate.hour) &&
+                Objects.equals(this.minute, vagueDate.minute) &&
+                Objects.equals(this.second, vagueDate.second) &&
+                this.isUncertain == vagueDate.isUncertain &&
+                this.isCurrent == vagueDate.isCurrent &&
+                this.precision == vagueDate.precision;
     }
 
+    /**
+     * A hash code for this vague date.
+     *
+     * @return a suitable hash code
+     */
     @Override
     public int hashCode() {
-        return Objects.hash(decade, year, quarter, month, day, hour, minute, second, isUncertain, isCurrent, precision);
+        return Objects.hash(this.decade,
+                this.year,
+                this.quarter,
+                this.month,
+                this.day,
+                this.hour,
+                this.minute,
+                this.second,
+                this.isUncertain,
+                this.isCurrent,
+                this.precision);
     }
 
     /**
@@ -288,17 +372,17 @@ public class VagueDate implements Comparable<VagueDate> {
      */
     @Override
     public String toString() {
-        if (decade != null) return decade + "s" + (isUncertain ? "?" : "");
+        if (this.decade != null) return this.decade + "s" + (this.isUncertain ? "?" : "");
 
         StringBuilder builder = new StringBuilder();
-        if (year != null) builder.append(year);
-        if (quarter != null) builder.append(" Q").append(quarter);
-        if (month != null) builder.append(" ").append(NUMBER_MONTH.get(month));
-        if (day != null) builder.append(day < 10 ? "  " : " ").append(day);
-        if (hour != null) builder.append(" ").append(String.format("%02d", hour)).append(String.format("%02d", minute));
-        if (second != null) builder.append(":").append(second);
-        if (isUncertain) builder.append("?");
-        else if (isCurrent) builder.append("*");
+        if (this.year != null) builder.append(this.year);
+        if (this.quarter != null) builder.append(" Q").append(this.quarter);
+        if (this.month != null) builder.append(" ").append(NUMBER_TO_MONTH.get(this.month));
+        if (this.day != null) builder.append(this.day < 10 ? "  " : " ").append(this.day);
+        if (this.hour != null) builder.append(" ").append(String.format("%02d", this.hour)).append(String.format("%02d", this.minute));
+        if (this.second != null) builder.append(":").append(this.second);
+        if (this.isCurrent) builder.append("*");
+        else if (this.isUncertain) builder.append("?");
         return builder.toString();
     }
 }

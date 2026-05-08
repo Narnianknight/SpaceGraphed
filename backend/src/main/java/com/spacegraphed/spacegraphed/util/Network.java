@@ -15,7 +15,13 @@ import java.util.List;
 
 public class Network {
 
-    static HttpResponse<String> getRequest(String uri) {
+    /**
+     * Sends an HTTP request and returns a response
+     *
+     * @param uri HTTP request URI
+     * @return an HTTP response
+     */
+    private static HttpResponse<String> getRequest(String uri) {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpRequest request = HttpRequest.newBuilder().uri(URI.create(uri)).build();
             return client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -40,13 +46,17 @@ public class Network {
                 if (line.startsWith("#")) {
                     if (line.matches("# Updated .+")) {
                         VagueDate date = VagueDate.parse(line.split("# Updated ")[1]);
-                        if (date.isAfter(SpaceGraphedApplication.gcatLastUpdate)) SpaceGraphedApplication.gcatLastUpdate = date;
+                        if (SpaceGraphedApplication.gcatLastUpdate.isBefore(date)) {
+                            SpaceGraphedApplication.gcatLastUpdate = date;
+                        }
                     }
                     continue;
                 }
                 data.add(Arrays.stream(line.split("\t")).map(String::strip).toList());
             }
-        } catch (IOException ignored) {}
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
         return data;
     }
 }

@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+/**
+ * Explanation at <a href="https://planet4589.org/space/astro/web/astrolist.html">List of space travellers</a>
+ */
 public class Astronaut {
 
     public final String astronautId;
@@ -26,7 +29,7 @@ public class Astronaut {
     public ArrayList<Ride> rides = new ArrayList<>();
 
     /**
-     * Constructs an astronaut object with data from the GCAT "Flown Astronauts" list
+     * Constructs an astronaut object with data from the "Flown Astronauts" list
      * @param fields A list of elements from one astronaut row
      */
     public Astronaut(List<String> fields) {
@@ -46,6 +49,7 @@ public class Astronaut {
 
     /**
      * Returns the astronaut's full name, in its natural order, with any maiden names or nicknames removed
+     *
      * @param Name The astronaut's name (surname first format)
      * @return The astronaut's full name
      */
@@ -68,6 +72,7 @@ public class Astronaut {
 
     /**
      * Returns the astronaut's commonly used name, including middle name, nickname, or initials, whichever is normally used
+     *
      * @param Name The astronaut's name (surname first format)
      * @return The astronaut's common name
      */
@@ -79,8 +84,8 @@ public class Astronaut {
                     (Utilities.match(Name, "(?<=\\s').+(?=')").contains(" ") ? "" :
                             " " + Utilities.match(Name, "^.+?(?=,\\s)"));
         } else if (Name.contains("*")) {
-            name = Utilities.match(Name, "(?<=\\*).+?(?=,|\\s)") +
-                    " " + Utilities.match(Name, "^.+?(?=,\\s)");
+            name = Utilities.match(Name, "(?<=\\*).+?(?=,|\\s|$)") +
+                    " " + Utilities.match(Name, "^.+?(?=,\\s|$)");
         } else if (Name.contains(",")) {
             name = Utilities.match(Name, "(?<=^.+,\\s)[^,]+?(?=\\s|$)") +
                     " " + Utilities.match(Name, "^.+?(?=,\\s)");
@@ -97,7 +102,8 @@ public class Astronaut {
     /**
      * Consolidates several different versions of a nation into its modern version.
      * For example, the USSR is simply considered to be Russia
-     * @param stateCode The StateC in GCAT Space Organizations
+     *
+     * @param stateCode The {@code StateC} in the  GCAT Space Organizations Catalog
      * @return The preferred state code
      */
     private static String consolidateCodes(String stateCode) {

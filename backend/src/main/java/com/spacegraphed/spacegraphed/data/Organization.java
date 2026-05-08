@@ -3,6 +3,9 @@ package com.spacegraphed.spacegraphed.data;
 import java.util.HashMap;
 import java.util.List;
 
+/**
+ * Explanation at <a href="https://planet4589.org/space/gcat/web/orgs/index.html">Space Organizations</a>
+ */
 public class Organization {
 
     public final String stateCode;
@@ -11,7 +14,7 @@ public class Organization {
 
     /**
      * Constructs an organization object with data from the GCAT "Space Organizations" list
-     * @param fields A list of elements from one astronaut row
+     * @param fields A list of elements from one organization row
      */
     public Organization(List<String> fields) {
         stateCode = fields.get(2);

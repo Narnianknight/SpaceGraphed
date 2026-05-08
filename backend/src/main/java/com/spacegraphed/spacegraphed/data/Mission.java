@@ -5,26 +5,38 @@ import com.spacegraphed.spacegraphed.util.VagueDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Explanation at <a href="https://planet4589.org/space/astro/web/missions.html">List of spaceflight missions</a>
+ */
 public class Mission {
 
     public final String hsfId;
+    public final String hsfTag;
     public final String name;
     public final VagueDate beginningDate;
     public final VagueDate endDate;
+    public final String station;
     public final String program;
     public final String type;
 
-    public ArrayList<Ride> rides = new ArrayList<>();
+    public List<Ride> rides = new ArrayList<>();
 
+    /**
+     * Constructs a mission object with data from the "Space Missions" list
+     * @param fields A list of elements from one mission row
+     */
     public Mission(List<String> fields) {
         hsfId = fields.get(0);
+        hsfTag = fields.get(1);
         name = fields.get(4);
         beginningDate = VagueDate.parse(fields.get(5));
         endDate = VagueDate.parse(fields.get(6));
+        station = fields.get(10);
         program = fields.get(11);
         type = fields.get(16);
     }
 
+    @Override
     public String toString() {
         return name;
     }
