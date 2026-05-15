@@ -1,9 +1,11 @@
 package com.spacegraphed.spacegraphed.graph;
 
+import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.data.Mission;
 import com.spacegraphed.spacegraphed.data.Ride;
 import com.spacegraphed.spacegraphed.util.VagueDate;
 import org.javatuples.Triplet;
+import tools.jackson.core.type.TypeReference;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -70,22 +72,25 @@ public class AstronautGraph {
     }
 
     public AstronautGraph(List<Mission> missions, String domain) {
-        data = new ArrayList<>();
 
         LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
         for (Mission mission : missions) {
-            if (mission.station.equals(domain)) {
+            if (mission.station.equals(domain) && !mission.designation.contains("F")) { // Missions bound for a station but which failed to reach orbit have an "F" in the designation
                 rideSet.addAll(mission.rides);
             }
         }
+
+        rideSet.removeIf(ride -> ride.getHsfTag().equals("STS125")); // GCAT data error
+
+        Map<String, List<String>> stsDockingTimeData = Data.readJson("data/sts-docking-date-times.json", new TypeReference<Map<String, List<String>>>() {}); // STS rides to the ISS do not always have docking segments
 
         ArrayList<Triplet<Ride, VagueDate, VagueDate>> domainRides = new ArrayList<>();
         for (Ride ride : rideSet) {
             VagueDate beginningDate;
             VagueDate endDate;
             if (ride.segments.getFirst().isLanding()) {
-                beginningDate = ride.segments.getFirst().beginningDate; // Temporary, until dates for STS rides with no expedition segments are manually added
-                endDate = ride.segments.getLast().endDate;
+                beginningDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getFirst());
+                endDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getLast());
             } else if (ride.segments.getLast().isInOrbit()) {
                 beginningDate = ride.segments.getFirst().endDate;
                 endDate = ride.segments.getLast().endDate;

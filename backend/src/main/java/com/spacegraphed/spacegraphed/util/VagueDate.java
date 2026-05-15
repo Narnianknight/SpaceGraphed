@@ -375,12 +375,12 @@ public class VagueDate implements Comparable<VagueDate> {
         if (this.decade != null) return this.decade + "s" + (this.isUncertain ? "?" : "");
 
         StringBuilder builder = new StringBuilder();
-        if (this.year != null) builder.append(this.year);
+        if (this.year != null) builder.append(String.format("%04d", this.year));
         if (this.quarter != null) builder.append(" Q").append(this.quarter);
         if (this.month != null) builder.append(" ").append(NUMBER_TO_MONTH.get(this.month));
         if (this.day != null) builder.append(this.day < 10 ? "  " : " ").append(this.day);
         if (this.hour != null) builder.append(" ").append(String.format("%02d", this.hour)).append(String.format("%02d", this.minute));
-        if (this.second != null) builder.append(":").append(this.second);
+        if (this.second != null) builder.append(":").append(String.format("%02d", this.second));
         if (this.isCurrent) builder.append("*");
         else if (this.isUncertain) builder.append("?");
         return builder.toString();

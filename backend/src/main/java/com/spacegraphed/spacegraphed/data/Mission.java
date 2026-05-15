@@ -12,6 +12,7 @@ public class Mission {
 
     public final String hsfId;
     public final String hsfTag;
+    public final String designation;
     public final String name;
     public final VagueDate beginningDate;
     public final VagueDate endDate;
@@ -28,6 +29,7 @@ public class Mission {
     public Mission(List<String> fields) {
         hsfId = fields.get(0);
         hsfTag = fields.get(1);
+        designation = fields.get(2);
         name = fields.get(4);
         beginningDate = VagueDate.parse(fields.get(5));
         endDate = VagueDate.parse(fields.get(6));
