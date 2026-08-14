@@ -1,4 +1,4 @@
-import "/src/colors.css";
+import "/src/styles/colors.css";
 import {type ReactNode, useEffect, useRef} from "react";
 
 export default function SVGContainer({children, setWidth}: {children: ReactNode, setWidth: (newWidth: number) => void}) {

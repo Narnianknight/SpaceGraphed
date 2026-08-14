@@ -15,10 +15,19 @@ import {
 import {useParams} from "react-router-dom";
 import SVGContainer from "../SVGContainer.tsx";
 
+export type AstronautGraph = {
+    title: string;
+    domainMinimum: string;
+    domainMaximum: string;
+    rangeMaximum: number;
+    data: SectionStack[];
+}
+
 export type SectionStack = {
     renderRange: string[];
     sections: Section[];
 }
+
 export type Section = {
     dateRange: string[];
     name: string;
@@ -31,12 +40,7 @@ export default function AstronautsInDomain() {
 
     const {station} = useParams();
 
-    const [graph, setGraph] = useState<{
-        domainMinimum: string;
-        domainMaximum: string;
-        rangeMaximum: number;
-        data: SectionStack[];
-    }>({domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: ["", ], sections: []}]}); // Stop complaining about being possibly undefined
+    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: ["", ], sections: []}]}); // Stop complaining about being possibly undefined
 
     useEffect(() => {
         let resource: string = "/api/astronauts";
@@ -45,12 +49,7 @@ export default function AstronautsInDomain() {
         }
         fetch(resource)
             .then((response) => response.json())
-            .then((data: {
-                domainMinimum: string;
-                domainMaximum: string;
-                rangeMaximum: number;
-                data: SectionStack[];
-            }) => setGraph(data))
+            .then((data: AstronautGraph) => setGraph(data))
             .catch(console.error);
     }, [station]);
 
@@ -142,19 +141,23 @@ export default function AstronautsInDomain() {
         );
 
     return (
-        <SVGContainer setWidth={setWidth}>
-            <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <clipPath id="content-clip">
-                        <rect x={margin.left} y={margin.top} width={width - margin.left - margin.right} height={height - margin.top - margin.bottom}/>
-                    </clipPath>
-                </defs>
-                <g clipPath="url(#content-clip)">
-                    <g className="sg-graph-content"/>
-                </g>
-                <DateXAxis margin={margin} height={height} scale={xScale}/>
-                <YAxis margin={margin} scale={yScale}/>
-            </svg>
-        </SVGContainer>
+        <>
+            <title>{graph.title}</title>
+            <h1>{graph.title}</h1>
+            <SVGContainer setWidth={setWidth}>
+                <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <clipPath id="content-clip">
+                            <rect x={margin.left} y={margin.top} width={width - margin.left - margin.right} height={height - margin.top - margin.bottom}/>
+                        </clipPath>
+                    </defs>
+                    <g clipPath="url(#content-clip)">
+                        <g className="sg-graph-content"/>
+                    </g>
+                    <DateXAxis margin={margin} height={height} scale={xScale}/>
+                    <YAxis margin={margin} scale={yScale}/>
+                </svg>
+            </SVGContainer>
+        </>
     );
 }

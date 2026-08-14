@@ -15,6 +15,7 @@ import java.util.*;
  */
 public class AstronautGraph {
 
+    public String title;
     public LocalDateTime domainMinimum;
     public LocalDateTime domainMaximum;
     public int rangeMaximum = 0;
@@ -88,6 +89,7 @@ public class AstronautGraph {
         }
 
         createSectionStacks(orbitalRides);
+        this.title = "Astronauts in orbit";
     }
 
     public AstronautGraph(List<Mission> missions, String station) {
@@ -128,6 +130,29 @@ public class AstronautGraph {
         stationRides.sort(new DockingTimeComparator()); // Probably not necessary. Would only change order if a mission docked to a station before a mission that launched before it did
 
         createSectionStacks(stationRides);
+        this.title = getTitle(station);
+    }
+
+    /**
+     * @param station the name of the space station
+     * @return the title of the graph page
+     */
+    private String getTitle(String station) {
+        return switch (station) {
+            case "Salyut-1" -> "Astronauts on Salyut 1";
+            case "Skylab 1" -> "Astronauts on Skylab 1";
+            case "Salyut 3" -> "Astronauts on Salyut 3";
+            case "Salyut 4" -> "Astronauts on Salyut 4";
+            case "Salyut 5" -> "Astronauts on Salyut 5";
+            case "Salyut 6" -> "Astronauts on Salyut 6";
+            case "Salyut-7" -> "Astronauts on Salyut 7";
+            case "Mir" -> "Astronauts on Mir";
+            case "ISS" -> "Astronauts on the International Space Station";
+            case "TG1" -> "Astronauts on Tiangong 1";
+            case "TG2" -> "Astronauts on Tiangong 2";
+            case "TG" -> "Astronauts on the Tiangong Space Station";
+            default -> "";
+        };
     }
 
     /**
