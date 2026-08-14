@@ -1,17 +1,27 @@
 package com.spacegraphed.spacegraphed.controller;
 
-import com.spacegraphed.spacegraphed.SpaceGraphedApplication;
+import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.graph.AstronautGraph;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/astronauts")
 public class Controller {
 
-    @GetMapping(value = "/iss", produces = "application/json")
-    public AstronautGraph astronautGraph() {
-        return SpaceGraphedApplication.ag;
+    @RequestMapping(value = "astronauts/{*station}", produces = "application/json")
+    public AstronautGraph astronautGraph(@PathVariable String station) {
+        if (station.isEmpty()) {
+            return new AstronautGraph(Data.missions);
+        }
+        station = station.replace("/", "");
+        return new AstronautGraph(Data.missions, Data.getGcatStationName(station));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handle() {
+        return ResponseEntity.notFound().build();
     }
 }

@@ -1,11 +1,11 @@
 package com.spacegraphed.spacegraphed.data;
 
-import com.spacegraphed.spacegraphed.graph.AstronautGraph;
 import com.spacegraphed.spacegraphed.util.Network;
+import com.spacegraphed.spacegraphed.util.VagueDate;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.*;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -13,6 +13,13 @@ import java.util.TreeMap;
 import java.util.function.Function;
 
 public class Data {
+    public static VagueDate gcatLastUpdate = VagueDate.parse("0");
+
+    public static List<Astronaut> astronauts = null;
+    public static List<Mission> missions = null;
+    public static List<Organization> countries = null;
+    public static List<Ride> rides = null;
+    public static List<Segment> segments = null;
 
     private static final String ASTRONAUT_URL = "https://planet4589.org/space/astro/tsv/astro.tsv";
     private static final String MISSION_URL = "https://planet4589.org/space/astro/tsv/missions.tsv";
@@ -20,12 +27,12 @@ public class Data {
     private static final String RIDE_URL = "https://planet4589.org/space/astro/tsv/rides.tsv";
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
-    public static AstronautGraph buildDataset() {
-        List<Astronaut> astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
-        List<Mission> missions = buildDataArrayList(MISSION_URL, Mission::new);
-        List<Organization> countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
-        List<Ride> rides = buildDataArrayList(RIDE_URL, Ride::new);
-        List<Segment> segments = buildDataArrayList(SEGMENT_URL, Segment::new);
+    public static void buildDataset() {
+        astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
+        missions = buildDataArrayList(MISSION_URL, Mission::new); // TODO: Error log new station
+        countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
+        rides = buildDataArrayList(RIDE_URL, Ride::new);
+        segments = buildDataArrayList(SEGMENT_URL, Segment::new);
 
         TreeMap<String, Astronaut> astronautTreeMap = new TreeMap<>();
         TreeMap<String, Mission> missionTreeMap = new TreeMap<>();
@@ -66,8 +73,6 @@ public class Data {
             return isNotHuman;
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
-
-        return new AstronautGraph(missions, "ISS");
     }
 
     /**
@@ -94,5 +99,29 @@ public class Data {
      */
     public static <T> T readJson(String fileName, TypeReference<T> typeReference) {
         return new ObjectMapper().readValue(new File("src/main/resources/" + fileName), typeReference);
+    }
+
+    /**
+     * Converts the url version of a space station's name (salyut-3) to the GCAT version (Salyut 3)
+     *
+     * @param stationUrlForm the url version of a space station's name
+     * @return the GCAT version of a space station's name
+     */
+    public static String getGcatStationName(String stationUrlForm) {
+        return switch (stationUrlForm) {
+            case "salyut-1" -> "Salyut-1";
+            case "skylab" -> "Skylab 1";
+            case "salyut-3" -> "Salyut 3";
+            case "salyut-4" -> "Salyut 4";
+            case "salyut-5" -> "Salyut 5";
+            case "salyut-6" -> "Salyut 6";
+            case "salyut-7" -> "Salyut-7";
+            case "mir" -> "Mir";
+            case "iss" -> "ISS";
+            case "tiangong-1" -> "TG1";
+            case "tiangong-2" -> "TG2";
+            case "tiangong" -> "TG";
+            default -> throw new IllegalArgumentException("Unexpected value: " + stationUrlForm);
+        };
     }
 }

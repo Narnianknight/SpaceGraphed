@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * An area graph displaying the number and nationality of astronauts in space or on a station over time.
+ * An area graph displaying the number and nationality of astronauts in a domain (orbit or space station) over time.
  */
 public class AstronautGraph {
 
@@ -71,20 +71,45 @@ public class AstronautGraph {
         }
     }
 
-    public AstronautGraph(List<Mission> missions, String domain) {
+    public AstronautGraph(List<Mission> missions) {
 
         LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
         for (Mission mission : missions) {
-            if (mission.station.equals(domain) && !mission.designation.contains("F")) { // Missions bound for a station but which failed to reach orbit have an "F" in the designation
+            if (!mission.designation.matches("\\d{4}-[AEFMS].+")) { // Exclude endoatmospheric flights, pad explosions, failures, mesospheric flights, and suborbital flights
                 rideSet.addAll(mission.rides);
             }
         }
 
-        rideSet.removeIf(ride -> ride.getHsfTag().equals("STS125")); // GCAT data error
+        ArrayList<Triplet<Ride, VagueDate, VagueDate>> orbitalRides = new ArrayList<>();
+        for (Ride ride : rideSet) {
+            VagueDate beginningDate = ride.segments.getFirst().beginningDate;
+            VagueDate endDate = ride.segments.getLast().endDate;
+            orbitalRides.add(new Triplet<>(ride, beginningDate, endDate));
+        }
 
-        Map<String, List<String>> stsDockingTimeData = Data.readJson("data/sts-docking-date-times.json", new TypeReference<Map<String, List<String>>>() {}); // STS rides to the ISS do not always have docking segments
+        createSectionStacks(orbitalRides);
+    }
 
-        ArrayList<Triplet<Ride, VagueDate, VagueDate>> domainRides = new ArrayList<>();
+    public AstronautGraph(List<Mission> missions, String station) {
+
+        LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
+        for (Mission mission : missions) {
+            if (mission.station.equals(station) && !mission.designation.contains("F")) { // Missions bound for a station but which failed to reach orbit have an "F" in the designation
+                rideSet.addAll(mission.rides);
+            }
+        }
+
+        if (station.equals("Salyut 3")) rideSet.removeIf(ride -> ride.getHsfTag().equals("S15")); // Salyut 3 mission that did not actually dock to Salyut 3
+        if (station.equals("Salyut 5")) rideSet.removeIf(ride -> ride.getHsfTag().equals("S23")); // Salyut 5 mission that did not actually dock to Salyut 5
+        if (station.equals("Salyut 6")) rideSet.removeIf(ride -> ride.getHsfTag().equals("S25")); // Salyut 6 mission that did not actually dock to Salyut 6
+        if (station.equals("Salyut 6")) rideSet.removeIf(ride -> ride.getHsfTag().equals("S33")); // Salyut 6 mission that did not actually dock to Salyut 6
+        if (station.equals("Salyut-7")) rideSet.removeIf(ride -> ride.getHsfTag().equals("T8")); // Salyut 7 mission that did not actually dock to Salyut 7
+        if (station.equals("Mir")) rideSet.removeIf(ride -> ride.getHsfTag().equals("STS63")); // Mir mission that did not actually dock to Mir
+        if (station.equals("ISS")) rideSet.removeIf(ride -> ride.getHsfTag().equals("STS125")); // GCAT data error
+
+        Map<String, List<String>> stsDockingTimeData = Data.readJson("data/sts-docking-date-times.json", new TypeReference<Map<String, List<String>>>() {}); // STS rides to the ISS do not always have docking segments; Data from Wikipedia
+
+        ArrayList<Triplet<Ride, VagueDate, VagueDate>> stationRides = new ArrayList<>();
         for (Ride ride : rideSet) {
             VagueDate beginningDate;
             VagueDate endDate;
@@ -98,10 +123,19 @@ public class AstronautGraph {
                 beginningDate = ride.segments.getFirst().endDate;
                 endDate = ride.segments.getLast().beginningDate;
             }
-            domainRides.add(new Triplet<>(ride, beginningDate, endDate));
+            stationRides.add(new Triplet<>(ride, beginningDate, endDate));
         }
-        domainRides.sort(new DockingTimeComparator()); // Probably not necessary. Would only change order if a mission docked to a station before a mission that launched before it did
+        stationRides.sort(new DockingTimeComparator()); // Probably not necessary. Would only change order if a mission docked to a station before a mission that launched before it did
 
+        createSectionStacks(stationRides);
+    }
+
+    /**
+     * Compiles the information from the rides into section stacks and metadata
+     *
+     * @param domainRides rides to the relevant domain (orbit or a station) and their beginning and ending vague dates
+     */
+    private void createSectionStacks(ArrayList<Triplet<Ride, VagueDate, VagueDate>> domainRides) {
         LinkedHashMap<VagueDate, AstronautGraphSectionStack> sectionStacks = new LinkedHashMap<>();
         List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer = new ArrayList<>();
 
@@ -123,7 +157,7 @@ public class AstronautGraph {
     }
 
     /**
-     * Check if any astronauts in the buffer undocked before the current date, remove them, and create graph section stacks up to the current date.
+     * Checks if any astronauts in the buffer undocked before the current date, remove them, and creates graph section stacks up to the current date.
      *
      * @param lastSectionTransition the end of the previously completed section stack
      * @param currentDate the date to check against. Usually the docking date of the next astronaut in the list
@@ -153,7 +187,7 @@ public class AstronautGraph {
     }
 
     /**
-     * Create graph sections for all astronauts in the buffer between two dates
+     * Creates graph sections for all astronauts in the buffer between two dates
      *
      * @param beginningDate the beginning of the graph section
      * @param endDate the end of the graph section
@@ -175,7 +209,7 @@ public class AstronautGraph {
     }
 
     /**
-     * Check whether all astronauts in the buffer were still on station at a given date.
+     * Checks whether all astronauts in the buffer were still on station at a given date.
      *
      * @param astronautsInDomainBuffer astronauts on station
      * @param date the date to check
