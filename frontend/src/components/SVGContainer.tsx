@@ -1,14 +1,12 @@
 import "/src/colors.css";
-import {useEffect, useRef, useState} from "react";
-import AstronautsInDomain, {type SectionStack} from "./graphs/AstronautsInDomain.tsx";
+import {type ReactNode, useEffect, useRef} from "react";
 
-export default function SVGContainer() {
+export default function SVGContainer({children, setWidth}: {children: ReactNode, setWidth: (newWidth: number) => void}) {
 
     const containerRef = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
 
     useEffect(() => {
-        const container = containerRef.current;
+        const container: HTMLDivElement | null = containerRef.current;
         if (!container) return;
 
         const observer = new ResizeObserver((entries: ResizeObserverEntry[]) => {
@@ -19,31 +17,12 @@ export default function SVGContainer() {
         });
 
         observer.observe(container);
-        return () => observer.disconnect();
-    }, []);
-
-    const [domain, setDomain] = useState<{
-        domainMinimum: string;
-        domainMaximum: string;
-        rangeMaximum: number;
-        data: SectionStack[];
-    }>();
-
-    useEffect(() => {
-        fetch("/astronauts/iss")
-            .then((response) => response.json())
-            .then((data: {
-                domainMinimum: string;
-                domainMaximum: string;
-                rangeMaximum: number;
-                data: SectionStack[];
-            }) => setDomain(data))
-            .catch(console.error);
-    }, []);
+        return (): void => observer.disconnect();
+    }, [setWidth]);
 
     return (
         <div ref={containerRef}>
-            {domain && <AstronautsInDomain width={width} height={width / 2} domain={domain}/>}
+            {children}
         </div>
     );
 }
