@@ -48,18 +48,46 @@ header {
 }
 
 .sg-nav {
+    height: 3rem;
     margin-top: auto;
     margin-bottom: auto;
+    display: flex;
+    flex-flow: row wrap;
+}
+
+.sg-nav-dropdown {
+    position: relative;
+    margin: auto 0.5rem;
+    padding: 0.75rem 0;
 }
 
 .sg-nav-link {
     padding: 0.75rem 1rem;
-    margin: 0.5rem;
 }
 
-.sg-nav-link:hover {
+.sg-nav-link:hover, .sg-nav-dropdown-link:hover {
     border-radius: 0.25rem;
     background-color: var(--sg-nav-hover-background);
+}
+
+.sg-nav-dropdown-content {
+    display: none;
+    position: absolute;
+    margin: 0.75rem 0;
+    border-radius: 0.25rem;
+    background-color: var(--sg-header-background);
+    box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+    right: 0;
+}
+
+.sg-nav-dropdown:hover .sg-nav-dropdown-content {
+    display: block;
+}
+
+.sg-nav-dropdown-link {
+    float: none;
+    display: block;
+    padding: 0.75rem 1rem;
 }
 
 main {

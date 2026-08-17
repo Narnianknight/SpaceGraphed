@@ -109,7 +109,7 @@ export default function AstronautsInDomain() {
     const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
 
     select<SVGSVGElement, unknown>(".sg-graph").call(zoom<SVGSVGElement, unknown>()
-        .scaleExtent([1, 1000])
+        .scaleExtent([1, 100])
         .translateExtent(extent)
         .extent(extent)
         .on("zoom", handleZoom));

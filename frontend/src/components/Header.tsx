@@ -1,12 +1,25 @@
+import NavButton from "./NavButton.tsx";
+
 export default function Header() {
     return(
         <header>
             <div className="sg-header-container sg-content-width">
                 <a className="sg-title" href="/">Space Graphed</a>
                 <nav className="sg-nav">
-                    <a className="sg-nav-link" href="/">Three</a>
-                    <a className="sg-nav-link" href="/">Test</a>
-                    <a className="sg-nav-link" href="/">Items</a>
+                    <NavButton name="Astronauts in orbit" location="astronauts" links={[
+                        {name: "Salyut 1", location: "astronauts/salyut-1"},
+                        {name: "Skylab", location: "astronauts/skylab"},
+                        {name: "Salyut 3", location: "astronauts/salyut-3"},
+                        {name: "Salyut 4", location: "astronauts/salyut-4"},
+                        {name: "Salyut 5", location: "astronauts/salyut-5"},
+                        {name: "Salyut 6", location: "astronauts/salyut-6"},
+                        {name: "Salyut 7", location: "astronauts/salyut-7"},
+                        {name: "Mir", location: "astronauts/mir"},
+                        {name: "International Space Station", location: "astronauts/iss"},
+                        {name: "Tiangong 1", location: "astronauts/tiangong-1"},
+                        {name: "Tiangong 2", location: "astronauts/tiangong-2"},
+                        {name: "Tiangong Space Station", location: "astronauts/tiangong"}
+                    ]}/>
                 </nav>
             </div>
         </header>

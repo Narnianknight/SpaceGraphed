@@ -140,7 +140,7 @@ public class AstronautGraph {
     private String getTitle(String station) {
         return switch (station) {
             case "Salyut-1" -> "Astronauts on Salyut 1";
-            case "Skylab 1" -> "Astronauts on Skylab 1";
+            case "Skylab 1" -> "Astronauts on Skylab";
             case "Salyut 3" -> "Astronauts on Salyut 3";
             case "Salyut 4" -> "Astronauts on Salyut 4";
             case "Salyut 5" -> "Astronauts on Salyut 5";
