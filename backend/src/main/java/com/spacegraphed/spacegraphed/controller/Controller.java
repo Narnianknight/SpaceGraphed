@@ -1,7 +1,8 @@
 package com.spacegraphed.spacegraphed.controller;
 
 import com.spacegraphed.spacegraphed.data.Data;
-import com.spacegraphed.spacegraphed.graph.AstronautGraph;
+import com.spacegraphed.spacegraphed.resource.CountryCodes;
+import com.spacegraphed.spacegraphed.resource.graph.AstronautGraph;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,11 @@ public class Controller {
         }
         station = station.replace("/", "");
         return new AstronautGraph(Data.missions, Data.getGcatStationName(station));
+    }
+
+    @RequestMapping(value = "country-codes", produces = "application/json")
+    public CountryCodes countries() {
+        return new CountryCodes(Data.countries);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

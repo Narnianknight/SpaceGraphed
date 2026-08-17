@@ -1,4 +1,4 @@
-package com.spacegraphed.spacegraphed.graph;
+package com.spacegraphed.spacegraphed.resource.graph;
 
 import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.data.Mission;
