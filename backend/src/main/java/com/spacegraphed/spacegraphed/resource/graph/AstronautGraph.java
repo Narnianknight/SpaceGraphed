@@ -45,13 +45,15 @@ public class AstronautGraph {
         public List<LocalDateTime> dateRange = new ArrayList<>();
         public String name;
         public String citizenship;
+        public String station;
         public String mission;
 
-        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String mission) {
+        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission) {
             this.dateRange.add(beginDate.toLocalDateTime());
             this.dateRange.add(endDate.toLocalDateTime());
             this.name = name;
             this.citizenship = citizenship;
+            this.station = station;
             this.mission = mission;
         }
     }
@@ -134,7 +136,7 @@ public class AstronautGraph {
     }
 
     /**
-     * @param station the name of the space station
+     * @param station the GCAT name of the space station
      * @return the title of the graph page
      */
     private String getTitle(String station) {
@@ -227,10 +229,28 @@ public class AstronautGraph {
                     bufferEntry.getValue2(),
                     bufferEntry.getValue0().astronaut.commonName,
                     bufferEntry.getValue0().astronaut.citizenship,
+                    cleanStationName(bufferEntry.getValue0().mission.station),
                     bufferEntry.getValue0().mission.name
             ));
         }
         this.rangeMaximum = Math.max(this.rangeMaximum, astronautsInDomainBuffer.size());
+    }
+
+    /**
+     * @param station the GCAT name of the space station
+     * @return the clean name of the space station
+     */
+    private String cleanStationName(String station) {
+        return switch (station) {
+            case "Salyut-1" -> "Salyut 1";
+            case "Skylab 1" -> "Skylab";
+            case "Salyut-7" -> "Salyut 7";
+            case "ISS" -> "International Space Station";
+            case "TG1" -> "Tiangong 1";
+            case "TG2" -> "Tiangong 2";
+            case "TG" -> "Tiangong Space Station";
+            default -> station;
+        };
     }
 
     /**

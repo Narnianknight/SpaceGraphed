@@ -32,15 +32,15 @@ export type Section = {
     dateRange: string[];
     name: string;
     citizenship: string,
-    mission: string,
-    index: number;
+    station: string,
+    mission: string;
 }
 
 export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<string, string>}) {
 
     const {station} = useParams();
 
-    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: ["", ], sections: []}]}); // Stop complaining about being possibly undefined
+    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
 
     useEffect(() => {
         let resource: string = "/api/astronauts";
@@ -82,7 +82,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
     }
 
     function colorScale(d: Section): string {
-        return "var(--sg-country-" + d.citizenship.toLowerCase() + ")";
+        return `var(--sg-country-${d.citizenship.toLowerCase()})`;
     }
 
     function handleZoom(e: D3ZoomEvent<SVGSVGElement, unknown>): void {
@@ -133,16 +133,18 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         .selectAll("title")
         .data(d => [d])
         .join("title")
-        .text(d => d.name + "\n" +
-            countryCodes.get(d.citizenship) + "\n" +
-            d.mission + "\n" +
-            formatDate(d.dateRange[0]) + " - " + formatDate(d.dateRange[1]) + "\n" +
-            ((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3) + " days"
+        .text(d => `${d.name}\n` +
+            `${countryCodes.get(d.citizenship)}\n` +
+            (station == null ? `${d.station}\n` : "") +
+            `${d.mission}\n` +
+            `Docked: ${formatDate(d.dateRange[0])}\n` +
+            `Undocked: ${formatDate(d.dateRange[1])}\n` +
+            `${((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3)} days`
         );
 
     return (
         <>
-            <title>{graph.title}</title>
+            <title>{`${graph.title} | Space Graphed`}</title>
             <h1>{graph.title}</h1>
             <SVGContainer setWidth={setWidth}>
                 <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
