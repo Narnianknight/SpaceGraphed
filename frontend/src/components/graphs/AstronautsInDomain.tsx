@@ -36,7 +36,7 @@ export type Section = {
     index: number;
 }
 
-export default function AstronautsInDomain() {
+export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<string, string>}) {
 
     const {station} = useParams();
 
@@ -134,7 +134,7 @@ export default function AstronautsInDomain() {
         .data(d => [d])
         .join("title")
         .text(d => d.name + "\n" +
-            d.citizenship + "\n" +
+            countryCodes.get(d.citizenship) + "\n" +
             d.mission + "\n" +
             formatDate(d.dateRange[0]) + " - " + formatDate(d.dateRange[1]) + "\n" +
             ((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3) + " days"

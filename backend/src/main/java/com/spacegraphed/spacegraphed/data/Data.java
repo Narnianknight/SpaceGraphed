@@ -6,10 +6,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.Function;
 
 public class Data {
@@ -20,6 +17,8 @@ public class Data {
     public static List<Organization> countries = null;
     public static List<Ride> rides = null;
     public static List<Segment> segments = null;
+
+    public static Map<String, String> countryCodes = new TreeMap<>();
 
     private static final String ASTRONAUT_URL = "https://planet4589.org/space/astro/tsv/astro.tsv";
     private static final String MISSION_URL = "https://planet4589.org/space/astro/tsv/missions.tsv";
@@ -62,8 +61,8 @@ public class Data {
 
         Collections.sort(segments);
 
-        // Remove non-country organizations and consolidate country versions (Germany, USSR))
-        countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode));
+        // Remove non-country organizations and consolidate country versions (Germany, USSR)) and data error (Tuva)
+        countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode) || organization.name.equals("Tuva"));
 
         // Remove chimpanzees
         astronauts.removeIf(astronaut -> astronaut.astronautId.startsWith("AA"));
@@ -73,6 +72,10 @@ public class Data {
             return isNotHuman;
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
+
+        for (Organization country : countries) {
+            countryCodes.put(country.stateCode, country.name);
+        }
     }
 
     /**

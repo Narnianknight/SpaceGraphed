@@ -1,13 +1,14 @@
 package com.spacegraphed.spacegraphed.controller;
 
 import com.spacegraphed.spacegraphed.data.Data;
-import com.spacegraphed.spacegraphed.resource.CountryCodes;
 import com.spacegraphed.spacegraphed.resource.graph.AstronautGraph;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 public class Controller {
@@ -22,8 +23,8 @@ public class Controller {
     }
 
     @RequestMapping(value = "country-codes", produces = "application/json")
-    public CountryCodes countries() {
-        return new CountryCodes(Data.countries);
+    public Map<String, String> countryCodes() {
+        return Data.countryCodes;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
