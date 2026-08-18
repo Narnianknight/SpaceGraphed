@@ -1,12 +1,13 @@
 import DateXAxis from "../DateXAxis.tsx";
 import YAxis from "../YAxis.tsx";
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useEffectEvent, useMemo, useState} from "react";
 
 import {
     scaleLinear,
     scaleTime,
     select,
     zoom,
+    zoomIdentity,
     ZoomTransform,
     type D3ZoomEvent,
     type ScaleTime,
@@ -49,7 +50,10 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         }
         fetch(resource)
             .then((response) => response.json())
-            .then((data: AstronautGraph) => setGraph(data))
+            .then((data: AstronautGraph) => {
+                setGraph(data);
+                resetZoom();
+            })
             .catch(console.error);
     }, [station]);
 
@@ -108,17 +112,23 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
 
-    select<SVGSVGElement, unknown>(".sg-graph").call(zoom<SVGSVGElement, unknown>()
+    const zoomBehavior = zoom<SVGSVGElement, unknown>()
         .scaleExtent([1, 100])
         .translateExtent(extent)
         .extent(extent)
-        .on("zoom", handleZoom));
+        .on("zoom", handleZoom);
+
+    select<SVGSVGElement, unknown>(".sg-graph").call(zoomBehavior);
+
+    const resetZoom = useEffectEvent(() => {
+        select<SVGSVGElement, unknown>(".sg-graph").call(zoomBehavior.transform, zoomIdentity);
+    });
 
     const stacks = select(".sg-graph-content")
         .selectAll<SVGGElement, SectionStack>(".sg-section-stack")
         .data(graph.data)
         .join("g")
-        .attr("class", "sg-section-stack")
+        .attr("class", "sg-section-stack");
 
     stacks
         .selectAll<SVGRectElement, Section>("rect")
