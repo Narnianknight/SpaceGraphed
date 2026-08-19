@@ -14,6 +14,8 @@ import {
     type ScaleLinear
 } from "d3";
 import {useParams} from "react-router-dom";
+import GraphOptions from "../GraphOptions.tsx";
+import SelectOptions from "../SelectOptions.tsx";
 import SVGContainer from "../SVGContainer.tsx";
 
 export type AstronautGraph = {
@@ -35,6 +37,7 @@ export type Section = {
     citizenship: string,
     station: string,
     mission: string;
+    flightRank: number;
 }
 
 const MILLIS_IN_YEAR: number = 31557600000;
@@ -75,6 +78,41 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
     const {station} = useParams();
 
     const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
+    const [ordering, setOrdering] = useState("flight-order");
+
+    const sortedGraph: AstronautGraph = useMemo(() => {
+        function sortByFlightOrder(a: Section, b: Section) {
+            if (a.dateRange[0] < b.dateRange[0]) {
+                return -1;
+            } else if (a.dateRange[0] > b.dateRange[0]) {
+                return 1;
+            } else {
+                return a.flightRank - b.flightRank;
+            }
+        }
+
+        function sortByCountry(a: Section, b: Section) {
+            return b.citizenship.localeCompare(a.citizenship);
+        }
+
+        let sortedGraphA: AstronautGraph = structuredClone(graph);
+
+        sortedGraphA.data.forEach((stack: SectionStack) => {
+            let compareFunction: (a: Section, b: Section) => number;
+            switch(ordering) {
+                case "country":
+                    compareFunction = sortByCountry;
+                    break;
+                case "flight-order":
+                default:
+                    compareFunction = sortByFlightOrder;
+            }
+
+            stack.sections.sort(compareFunction);
+        });
+
+        return sortedGraphA;
+    }, [graph, ordering])
 
     useEffect(() => {
         let resource: string = "/api/astronauts";
@@ -95,14 +133,14 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         return width / 2;
     }, [width]);
     const [zoomTransform, setZoomTransform] = useState<ZoomTransform>(new ZoomTransform(1, 1, 1));
-    const margin = { top: 20, right: 20, bottom: 40, left: 40 };
-    const rangeTop: number = graph.rangeMaximum * 1.1;
+    const margin = { top: 15, right: 15, bottom: 30, left: 30 };
+    const rangeTop: number = sortedGraph.rangeMaximum * 1.1;
 
     const baseXScale: ScaleTime<number, number> = useMemo(() => {
         return scaleTime()
-            .domain([new Date(graph.domainMinimum), new Date(graph.domainMaximum)])
+            .domain([new Date(sortedGraph.domainMinimum), new Date(sortedGraph.domainMaximum)])
             .range([margin.left, width - margin.right]);
-    }, [graph.domainMinimum, graph.domainMaximum, margin.left, margin.right, width]);
+    }, [sortedGraph.domainMinimum, sortedGraph.domainMaximum, margin.left, margin.right, width]);
 
     const xScale: ScaleTime<number, number> = useMemo(() => {
         return zoomTransform.rescaleX(baseXScale);
@@ -114,8 +152,8 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     const maxZoom = useMemo(() => {
         // Maximum zoom is three months
-        return 4 * (new Date(graph.domainMaximum).getTime() - new Date(graph.domainMinimum).getTime()) / MILLIS_IN_YEAR;
-    }, [graph]);
+        return 4 * (new Date(sortedGraph.domainMaximum).getTime() - new Date(sortedGraph.domainMinimum).getTime()) / MILLIS_IN_YEAR;
+    }, [sortedGraph.domainMinimum, sortedGraph.domainMaximum]);
 
     const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
 
@@ -133,7 +171,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     const stacks = select(".sg-graph-content")
         .selectAll<SVGGElement, SectionStack>(".sg-section-stack")
-        .data(graph.data)
+        .data(sortedGraph.data)
         .join("g")
         .attr("class", "sg-section-stack");
 
@@ -161,8 +199,8 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     return (
         <>
-            <title>{`${graph.title} | Space Graphed`}</title>
-            <h1>{graph.title}</h1>
+            <title>{`${sortedGraph.title} | Space Graphed`}</title>
+            <h1>{sortedGraph.title}</h1>
             <SVGContainer setWidth={setWidth}>
                 <svg className="sg-graph" width={width} height={height} xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -177,6 +215,20 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
                     <YAxis margin={margin} scale={yScale}/>
                 </svg>
             </SVGContainer>
+            <GraphOptions>
+                <SelectOptions selects={[
+                    {
+                        name: "ordering",
+                        label: "Order By:",
+                        options: [
+                            {value: "flight-order", name: "Flight order"},
+                            {value: "country", name: "Country"}
+                        ],
+                        defaultValue: ordering,
+                        setValue: setOrdering
+                    }
+                ]}/>
+            </GraphOptions>
         </>
     );
 }

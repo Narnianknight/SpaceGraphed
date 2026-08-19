@@ -47,14 +47,16 @@ public class AstronautGraph {
         public String citizenship;
         public String station;
         public String mission;
+        public int flightRank;
 
-        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission) {
+        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank) {
             this.dateRange.add(beginDate.toLocalDateTime());
             this.dateRange.add(endDate.toLocalDateTime());
             this.name = name;
             this.citizenship = citizenship;
             if (!station.equals("-")) this.station = station;
             this.mission = mission;
+            this.flightRank = flightRank;
         }
     }
 
@@ -224,13 +226,15 @@ public class AstronautGraph {
     private void buildSectionStack(VagueDate beginningDate, VagueDate endDate, List<Triplet<Ride, VagueDate, VagueDate>> astronautsInDomainBuffer, LinkedHashMap<VagueDate, AstronautGraphSectionStack> sectionStacks) {
         sectionStacks.put(beginningDate, new AstronautGraphSectionStack(beginningDate, endDate));
         for (Triplet<Ride, VagueDate, VagueDate> bufferEntry : astronautsInDomainBuffer) {
+            Ride ride = bufferEntry.getValue0();
             sectionStacks.get(beginningDate).add(new AstronautGraphSection(
                     bufferEntry.getValue1(),
                     bufferEntry.getValue2(),
-                    bufferEntry.getValue0().astronaut.commonName,
-                    bufferEntry.getValue0().astronaut.citizenship,
-                    cleanStationName(bufferEntry.getValue0().mission.station),
-                    bufferEntry.getValue0().mission.name
+                    ride.astronaut.commonName,
+                    ride.astronaut.citizenship,
+                    cleanStationName(ride.mission.station),
+                    ride.mission.name,
+                    ride.mission.rides.indexOf(ride)
             ));
         }
         this.rangeMaximum = Math.max(this.rangeMaximum, astronautsInDomainBuffer.size());
