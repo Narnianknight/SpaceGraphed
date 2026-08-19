@@ -53,7 +53,7 @@ public class AstronautGraph {
             this.dateRange.add(endDate.toLocalDateTime());
             this.name = name;
             this.citizenship = citizenship;
-            this.station = station;
+            if (!station.equals("-")) this.station = station;
             this.mission = mission;
         }
     }

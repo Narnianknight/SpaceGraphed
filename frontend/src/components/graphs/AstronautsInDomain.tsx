@@ -37,51 +37,15 @@ export type Section = {
     mission: string;
 }
 
+const MILLIS_IN_YEAR: number = 31557600000;
+
 export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<string, string>}) {
-
-    const {station} = useParams();
-
-    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
-
-    useEffect(() => {
-        let resource: string = "/api/astronauts";
-        if (station != null) {
-            resource += `/${station}`;
-        }
-        fetch(resource)
-            .then((response) => response.json())
-            .then((data: AstronautGraph) => {
-                setGraph(data);
-                resetZoom();
-            })
-            .catch(console.error);
-    }, [station]);
-
-    const [width, setWidth] = useState<number>(0);
-    const height: number = useMemo(() => {
-        return width / 2;
-    }, [width]);
-    const [zoomTransform, setZoomTransform] = useState<ZoomTransform>(new ZoomTransform(1, 1, 1));
-    const margin = { top: 20, right: 20, bottom: 40, left: 40 };
-    const rangeTop: number = graph.rangeMaximum * 1.1;
-
-    const baseXScale: ScaleTime<number, number> = useMemo(() => {
-        return scaleTime()
-            .domain([new Date(graph.domainMinimum), new Date(graph.data[graph.data.length - 1].renderRange[1])])
-            .range([margin.left, width - margin.right]);
-    }, [graph.data, graph.domainMinimum, margin.left, margin.right, width]);
-
-    const xScale: ScaleTime<number, number> = useMemo(() => {
-        return zoomTransform.rescaleX(baseXScale);
-    }, [baseXScale, zoomTransform]);
-
-    const yScale: ScaleLinear<number, number> = scaleLinear().domain([0, rangeTop]).range([height - margin.bottom, margin.top]);
 
     function scaleDate(d: SectionStack): number {
         return xScale(new Date(d.renderRange[0]));
     }
 
-    function segmentDuration(d: SectionStack): number {
+    function sectionDuration(d: SectionStack): number {
         return xScale(new Date(d.renderRange[1])) - xScale(new Date(d.renderRange[0]));
     }
 
@@ -108,12 +72,55 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         return select(nodes[i].parentNode as SVGGElement).datum() as SectionStack;
     }
 
+    const {station} = useParams();
+
+    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
+
+    useEffect(() => {
+        let resource: string = "/api/astronauts";
+        if (station != null) {
+            resource += `/${station}`;
+        }
+        fetch(resource)
+            .then((response) => response.json())
+            .then((graph: AstronautGraph) => {
+                setGraph(graph);
+                resetZoom();
+            })
+            .catch(console.error);
+    }, [station]);
+
+    const [width, setWidth] = useState<number>(0);
+    const height: number = useMemo(() => {
+        return width / 2;
+    }, [width]);
+    const [zoomTransform, setZoomTransform] = useState<ZoomTransform>(new ZoomTransform(1, 1, 1));
+    const margin = { top: 20, right: 20, bottom: 40, left: 40 };
+    const rangeTop: number = graph.rangeMaximum * 1.1;
+
+    const baseXScale: ScaleTime<number, number> = useMemo(() => {
+        return scaleTime()
+            .domain([new Date(graph.domainMinimum), new Date(graph.domainMaximum)])
+            .range([margin.left, width - margin.right]);
+    }, [graph.domainMinimum, graph.domainMaximum, margin.left, margin.right, width]);
+
+    const xScale: ScaleTime<number, number> = useMemo(() => {
+        return zoomTransform.rescaleX(baseXScale);
+    }, [baseXScale, zoomTransform]);
+
+    const yScale: ScaleLinear<number, number> = scaleLinear().domain([0, rangeTop]).range([height - margin.bottom, margin.top]);
+
     const one: number = yScale(rangeTop - 1) - margin.top;
+
+    const maxZoom = useMemo(() => {
+        // Maximum zoom is three months
+        return 4 * (new Date(graph.domainMaximum).getTime() - new Date(graph.domainMinimum).getTime()) / MILLIS_IN_YEAR;
+    }, [graph]);
 
     const extent: [[number, number], [number, number]] = [[margin.left, margin.top], [width - margin.right, height - margin.bottom]];
 
     const zoomBehavior = zoom<SVGSVGElement, unknown>()
-        .scaleExtent([1, 100])
+        .scaleExtent([1, maxZoom])
         .translateExtent(extent)
         .extent(extent)
         .on("zoom", handleZoom);
@@ -136,7 +143,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         .join("rect")
         .attr("x", (_d, i, nodes) => scaleDate(parent(nodes, i)))
         .attr("y", (_d, i) => yScale(i + 1))
-        .attr("width", (_d, i, nodes) => segmentDuration(parent(nodes, i)))
+        .attr("width", (_d, i, nodes) => sectionDuration(parent(nodes, i)))
         .attr("height", one)
         .attr("class", d => d.name)
         .style("fill", colorScale)
@@ -145,10 +152,10 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         .join("title")
         .text(d => `${d.name}\n` +
             `${countryCodes.get(d.citizenship)}\n` +
-            (station == null ? `${d.station}\n` : "") +
+            (station == null && d.station != null ? `${d.station}\n` : "") +
             `${d.mission}\n` +
-            `Docked: ${formatDate(d.dateRange[0])}\n` +
-            `Undocked: ${formatDate(d.dateRange[1])}\n` +
+            (station == null ? "Launch: " : "Docked: ") + `${formatDate(d.dateRange[0])}\n` +
+            (station == null ? "Landing: " : "Undocked: ") + `${formatDate(d.dateRange[1])}\n` +
             `${((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3)} days`
         );
 
