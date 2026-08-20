@@ -133,7 +133,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         return width / 2;
     }, [width]);
     const [zoomTransform, setZoomTransform] = useState<ZoomTransform>(new ZoomTransform(1, 1, 1));
-    const margin = { top: 15, right: 15, bottom: 30, left: 30 };
+    const margin = { top: 16, right: 16, bottom: 32, left: 32 };
     const rangeTop: number = sortedGraph.rangeMaximum * 1.1;
 
     const baseXScale: ScaleTime<number, number> = useMemo(() => {

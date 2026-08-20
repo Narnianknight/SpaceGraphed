@@ -5,9 +5,11 @@ export default function NavButton({name, location, links = []}: {name: string, l
     const anchorName: string = `--${location.replace("/", "-")}`;
 
     return (
-        <div className="sg-nav-dropdown" style={{anchorName: anchorName}}>
-            <NavLink className="sg-nav-link" to={location}>{name}</NavLink>
-            {links[0] && <NavDropdown links={links} anchorName={anchorName}/>}
+        <div className="sg-nav-dropdown-container">
+            <div className="sg-nav-dropdown" style={links[0] && {anchorName: anchorName}}>
+                <NavLink className="sg-nav-link" to={location}>{name}</NavLink>
+                {links[0] && <NavDropdown links={links} anchor={anchorName}/>}
+            </div>
         </div>
     );
 }

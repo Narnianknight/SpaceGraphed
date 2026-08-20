@@ -11,6 +11,10 @@ body {
     min-height: 100vh;
 }
 
+div {
+    box-sizing: border-box;
+}
+
 #root {
     display: flex;
     flex-direction: column;
@@ -19,13 +23,12 @@ body {
 
 .sg-content-width {
     margin: auto;
-    width: clamp(min(75rem, 100vw), 125vh, 100vw);
+    width: clamp(min(75rem, 100%), 125vh, 100%);
 }
 
 header {
     position: sticky;
     top: 0;
-    width: 100%;
     height: 4rem;
     display: inline-flex;
     background-color: var(--sg-header-background);
@@ -35,6 +38,7 @@ header {
     display: flex;
     justify-content: space-between;
     white-space: nowrap;
+    height: 100%;
 }
 
 #sg-header-container a {
@@ -45,20 +49,26 @@ header {
 #sg-title {
     font-size: 2.5rem;
     font-weight: bold;
-    margin-left: 15px;
+    margin: auto 1rem;
 }
 
 #sg-nav {
-    height: 3rem;
-    margin-top: auto;
-    margin-bottom: auto;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: right;
+    height: 100%;
+    overflow: hidden;
+}
+
+.sg-nav-dropdown-container {
+    display: flex;
+    height: 4rem;
+    margin: 0 0.5rem;
 }
 
 .sg-nav-dropdown {
-    position: relative;
-    margin: auto 0.5rem;
     padding: 0.75rem 0;
+    margin: auto;
 }
 
 .sg-nav-link {
@@ -76,7 +86,7 @@ header {
     position-area: bottom span-right;
     border-radius: 0.25rem;
     background-color: var(--sg-header-background);
-    box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+    box-shadow: 0 0.5rem 1rem 0 rgba(0,0,0,0.2);
 }
 
 .sg-nav-dropdown:hover .sg-nav-dropdown-content {
@@ -90,7 +100,7 @@ header {
 }
 
 h1 {
-    margin-left: 15px;
+    padding-left: 1rem;
 }
 
 main {
@@ -107,8 +117,7 @@ main {
     flex-direction: row;
     border-radius: 0.25rem;
     border: 1px solid lightgray;
-    margin-left: 30px;
-    margin-right: 15px;
+    margin: 0 1rem 1rem 2rem;
 }
 
 .sg-select-options {
@@ -133,12 +142,29 @@ main {
 }
 
 footer {
-    width: 100%;
-    height: 4rem;
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
+    height: 3.5rem;
     background-color: var(--sg-footer-background);
+}
+
+#sg-footer-spacer {
+    height: 0.5rem;
 }
 
 #sg-footer-container {
     display: flex;
+    justify-content: space-between;
+    padding: 0 1rem;
+}
+
+#sg-scroll-hack {
+    display: flex;
+    flex-wrap: wrap;
+    background-color: var(--sg-footer-background);
+}
+
+.sg-scroll-hack-wrapper {
+    width: 50vw;
+    height: 0.5rem;
 }
