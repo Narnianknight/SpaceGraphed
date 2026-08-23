@@ -1,5 +1,6 @@
 package com.spacegraphed.spacegraphed.resource.graph;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.data.Mission;
 import com.spacegraphed.spacegraphed.data.Ride;
@@ -41,6 +42,7 @@ public class AstronautGraph {
     /**
      * A graph section of one astronaut
      */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class AstronautGraphSection {
         public List<LocalDateTime> dateRange = new ArrayList<>();
         public String name;

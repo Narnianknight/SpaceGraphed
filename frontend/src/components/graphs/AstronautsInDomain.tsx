@@ -19,25 +19,25 @@ import SelectOptions from "../SelectOptions.tsx";
 import SVGContainer from "../SVGContainer.tsx";
 
 export type AstronautGraph = {
-    title: string;
-    domainMinimum: string;
-    domainMaximum: string;
-    rangeMaximum: number;
-    data: SectionStack[];
+    title: string
+    domainMinimum: string
+    domainMaximum: string
+    rangeMaximum: number
+    data: SectionStack[]
 }
 
 export type SectionStack = {
-    renderRange: string[];
-    sections: Section[];
+    renderRange: string[]
+    sections: Section[]
 }
 
 export type Section = {
-    dateRange: string[];
-    name: string;
-    citizenship: string,
-    station: string,
-    mission: string;
-    flightRank: number;
+    dateRange: string[]
+    name: string
+    citizenship: string
+    station?: string
+    mission: string
+    flightRank: number
 }
 
 const MILLIS_IN_YEAR: number = 31557600000;
@@ -79,6 +79,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
     const [ordering, setOrdering] = useState("flight-order");
+    const [isReversed, setReversed] = useState(false);
 
     const sortedGraph: AstronautGraph = useMemo(() => {
         function sortByFlightOrder(a: Section, b: Section) {
@@ -108,11 +109,12 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
                     compareFunction = sortByFlightOrder;
             }
 
-            stack.sections.sort(compareFunction);
+            stack.sections.sort(compareFunction)
+            if (isReversed) stack.sections.reverse();
         });
 
         return sortedGraphA;
-    }, [graph, ordering])
+    }, [graph, ordering, isReversed]);
 
     useEffect(() => {
         let resource: string = "/api/astronauts";
@@ -190,7 +192,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         .join("title")
         .text(d => `${d.name}\n` +
             `${countryCodes.get(d.citizenship)}\n` +
-            (station == null && d.station != null ? `${d.station}\n` : "") +
+            (station == null && d.station != undefined ? `${d.station}\n` : "") +
             `${d.mission}\n` +
             (station == null ? "Launch: " : "Docked: ") + `${formatDate(d.dateRange[0])}\n` +
             (station == null ? "Landing: " : "Undocked: ") + `${formatDate(d.dateRange[1])}\n` +
@@ -216,18 +218,20 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
                 </svg>
             </SVGContainer>
             <GraphOptions>
-                <SelectOptions selects={[
-                    {
-                        name: "ordering",
-                        label: "Order By:",
-                        options: [
-                            {value: "flight-order", name: "Flight order"},
-                            {value: "country", name: "Country"}
-                        ],
-                        defaultValue: ordering,
-                        setValue: setOrdering
+                <SelectOptions selects={[{
+                    name: "ordering",
+                    label: "Order By:",
+                    options: [
+                        {value: "flight-order", name: "Flight order"},
+                        {value: "country", name: "Country"}
+                    ],
+                    defaultValue: ordering,
+                    setValue: setOrdering,
+                    reverseState: {
+                        isReversed: isReversed,
+                        setReversed: setReversed
                     }
-                ]}/>
+                }]}/>
             </GraphOptions>
         </>
     );
