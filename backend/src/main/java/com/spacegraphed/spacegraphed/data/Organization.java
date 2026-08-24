@@ -8,6 +8,7 @@ import java.util.List;
  */
 public class Organization {
 
+    public final String code;
     public final String stateCode;
     public final String type;
     public final String name;
@@ -17,6 +18,7 @@ public class Organization {
      * @param fields A list of elements from one organization row
      */
     public Organization(List<String> fields) {
+        code = fields.get(0);
         stateCode = fields.get(2);
         type = fields.get(3);
         name = cleanNames(fields.get(14));

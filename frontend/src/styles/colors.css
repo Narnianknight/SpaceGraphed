@@ -12,6 +12,7 @@
     --sg-country-ch: #292929;
     --sg-country-cn: #ffff00;
     --sg-country-cu: #a5620a;
+    --sg-country-cssr: var(--sg-country-cz);
     --sg-country-cz: #11457e;
     --sg-country-d: #000000;
     --sg-country-dk: #c7042c;

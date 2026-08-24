@@ -101,7 +101,7 @@ public class Astronaut {
 
     /**
      * Consolidates several different versions of a nation into its modern version.
-     * For example, the USSR is simply considered to be Russia
+     * For example, East Germany is simply considered to be Germany
      *
      * @param stateCode The {@code StateC} in the  GCAT Space Organizations Catalog
      * @return The preferred state code
@@ -111,7 +111,6 @@ public class Astronaut {
         replacementCodes.put("DD", "D");
         replacementCodes.put("DR", "D");
         replacementCodes.put("DX", "D");
-        replacementCodes.put("SU", "RU");
 
         if (replacementCodes.containsKey(stateCode)) {
             return replacementCodes.get(stateCode);

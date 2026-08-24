@@ -74,7 +74,7 @@ public class Data {
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
 
         for (Organization country : countries) {
-            countryCodes.put(country.stateCode, country.name);
+            countryCodes.put(country.code, country.name);
         }
     }
 

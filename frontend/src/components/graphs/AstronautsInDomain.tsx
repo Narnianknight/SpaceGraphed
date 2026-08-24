@@ -93,7 +93,9 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         }
 
         function sortByCountry(a: Section, b: Section) {
-            return b.citizenship.localeCompare(a.citizenship);
+            const aCountry = countryCodes.get(a.citizenship);
+            const bCountry = countryCodes.get(b.citizenship);
+            return aCountry != undefined && bCountry != undefined ? bCountry.localeCompare(aCountry) : b.citizenship.localeCompare(a.citizenship);
         }
 
         let sortedGraphA: AstronautGraph = structuredClone(graph);
