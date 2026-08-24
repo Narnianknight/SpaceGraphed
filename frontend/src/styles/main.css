@@ -7,8 +7,9 @@
     --sg-border: #d3d3d3;
     --sg-hovered-button: #d3d3d3;
     --sg-active-button-background: #e0e0e0;
-    --sg-icon: #a0a0a0;
+    --sg-icon: #aaaaaa;
     --sg-active-icon: #80adff;
+    --sg-inactive-text: #aaaaaa;
 }
 
 body {
@@ -81,7 +82,8 @@ header {
     padding: 0.75rem 1rem;
 }
 
-.sg-nav-link:hover, .sg-nav-dropdown-link:hover {
+.sg-nav-link:hover,
+.sg-nav-dropdown-link:hover {
     border-radius: 0.25rem;
     background-color: var(--sg-nav-hover-background);
 }
@@ -126,19 +128,22 @@ main {
     margin: 0 1rem 1rem 2rem;
 }
 
-.sg-select-options {
+.sg-select-options,
+.sg-country-filter-options {
     padding: 1rem;
     border-right: 1px solid var(--sg-border);
 }
 
-.sg-select-options:last-child {
+.sg-select-options:last-child,
+.sg-country-filter-options:last-child {
     border-right: none;
 }
 
 .sg-option-select {
     display: flex;
+    width: max-content;
     height: 1.5rem;
-    margin: 0 0 1rem;
+    margin: 0 0 0.5rem;
 }
 
 .sg-option-select:last-child {
@@ -158,29 +163,80 @@ main {
     margin: 0 0.5rem;
 }
 
-.sg-option-select-reverse {
+.sg-option-select-reverse,
+.sg-country-filter-reset {
+    padding: 0.1rem;
+}
+
+.sg-option-select-reverse,
+.sg-country-filter-option,
+.sg-country-filter-reset {
     border-radius:  0.25rem;
     border-style: none;
     background-color: white;
     cursor:  pointer;
     height: 1.5rem;
-    padding: 0.1rem;
 }
 
 .sg-option-select-reverse.active {
     background-color: var(--sg-active-button-background);
 }
 
-.sg-option-select-reverse:hover {
+.sg-option-select-reverse:hover,
+.sg-country-filter-option:hover,
+.sg-country-filter-reset:hover {
     background-color: var(--sg-hovered-button);
 }
 
-.sg-option-select-reverse-icon {
+.sg-option-select-reverse-icon,
+.sg-country-filter-reset-icon {
     fill: var(--sg-icon);
 }
 
 .sg-option-select-reverse.active .sg-option-select-reverse-icon{
     fill: var(--sg-active-icon);
+}
+
+.sg-country-filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    height: fit-content;
+    gap: 0.5rem;
+}
+
+.sg-country-filter-option {
+    display: flex;
+    font-size: 1rem;
+    padding: 0;
+}
+
+.sg-country-filter-option-swatch,
+.sg-country-filter-option-label {
+    margin: auto 0.25rem;
+}
+
+.sg-country-filter-option-swatch {
+    display: inline-block;
+    opacity: 0.25;
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0;
+}
+
+.sg-country-filter-option.active .sg-country-filter-option-swatch {
+    opacity: 1;
+}
+
+.sg-country-filter-option-label {
+    color: var(--sg-inactive-text);
+}
+
+.sg-country-filter-option.active .sg-country-filter-option-label {
+    color: black;
+}
+
+.sg-country-filter-reset {
+    margin-left: auto;
 }
 
 footer {

@@ -8,13 +8,13 @@ import {type SetStateAction, useEffect, useState} from "react";
 
 export default function App() {
 
-    const [countryCodes, setCountryCodes] = useState<Map<string, string>>(new Map());
+    const [countryCodeMap, setCountryCodeMap] = useState<Map<string, string>>(new Map());
 
     useEffect(() => {
         const resource: string = "/api/country-codes";
         fetch(resource)
             .then((response) => response.json())
-            .then((countryCodes: SetStateAction<Map<string, string>>) => setCountryCodes(new Map(Object.entries(countryCodes))))
+            .then((countryCodes: SetStateAction<Map<string, string>>) => setCountryCodeMap(new Map(Object.entries(countryCodes))))
             .catch(console.error);
     }, []);
 
@@ -25,7 +25,7 @@ export default function App() {
                 <Routes>
                     <Route index element={<Home />}/>
                     <Route path={"astronauts"}>
-                        <Route path=":station?" element={<AstronautsInDomain countryCodes={countryCodes}/>}/>
+                        <Route path=":station?" element={<AstronautsInDomain countryCodeMap={countryCodeMap}/>}/>
                     </Route>
                 </Routes>
             </main>

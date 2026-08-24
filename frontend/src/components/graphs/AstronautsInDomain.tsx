@@ -3,20 +3,21 @@ import YAxis from "../YAxis.tsx";
 import {useEffect, useEffectEvent, useMemo, useState} from "react";
 
 import {
+    type D3ZoomEvent,
     scaleLinear,
+    type ScaleLinear,
+    type ScaleTime,
     scaleTime,
     select,
     zoom,
     zoomIdentity,
-    ZoomTransform,
-    type D3ZoomEvent,
-    type ScaleTime,
-    type ScaleLinear
+    ZoomTransform
 } from "d3";
 import {useParams} from "react-router-dom";
 import GraphOptions from "../GraphOptions.tsx";
 import SelectOptions from "../SelectOptions.tsx";
 import SVGContainer from "../SVGContainer.tsx";
+import CountryFilterOptions from "../CountryFilterOptions.tsx";
 
 export type AstronautGraph = {
     title: string
@@ -42,7 +43,7 @@ export type Section = {
 
 const MILLIS_IN_YEAR: number = 31557600000;
 
-export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<string, string>}) {
+export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Map<string, string>}) {
 
     function scaleDate(d: SectionStack): number {
         return xScale(new Date(d.renderRange[0]));
@@ -75,11 +76,33 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         return select(nodes[i].parentNode as SVGGElement).datum() as SectionStack;
     }
 
-    const {station} = useParams();
+    function updateCountryCodes(data: SectionStack[]): void {
+        let codes: Set<string> = new Set();
+        data.forEach((sectionStack: SectionStack) => {
+            sectionStack.sections.forEach((section: Section) => {
+                codes.add(section.citizenship);
+            })
+        })
+        setCountryCodes(codes);
+    }
 
+    function setAllActiveCountryCodes(state: boolean): Map<string, boolean> {
+        let codes: Map<string, boolean> = new Map();
+        countryCodeMap.forEach((_name, code) => codes.set(code, state));
+        return codes;
+    }
+
+    const {station} = useParams();
     const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
-    const [ordering, setOrdering] = useState("flight-order");
-    const [isReversed, setReversed] = useState(false);
+    const [ordering, setOrdering] = useState<string>("flight-order");
+    const [isReversed, setReversed] = useState<boolean>(false);
+    const [countryCodes, setCountryCodes] = useState<Set<string>>(new Set());
+    const [activeCountryCodes, setActiveCountryCodes] = useState<Map<string, boolean>>(() => setAllActiveCountryCodes(true));
+    useEffect(() => {
+        if (activeCountryCodes.size == 0) {
+            setActiveCountryCodes(setAllActiveCountryCodes(true));
+        }
+    }, [countryCodeMap]);
 
     const sortedGraph: AstronautGraph = useMemo(() => {
         function sortByFlightOrder(a: Section, b: Section) {
@@ -93,14 +116,14 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         }
 
         function sortByCountry(a: Section, b: Section) {
-            const aCountry = countryCodes.get(a.citizenship);
-            const bCountry = countryCodes.get(b.citizenship);
+            const aCountry = countryCodeMap.get(a.citizenship);
+            const bCountry = countryCodeMap.get(b.citizenship);
             return aCountry != undefined && bCountry != undefined ? bCountry.localeCompare(aCountry) : b.citizenship.localeCompare(a.citizenship);
         }
 
-        let sortedGraphA: AstronautGraph = structuredClone(graph);
+        let graphCopy: AstronautGraph = structuredClone(graph);
 
-        sortedGraphA.data.forEach((stack: SectionStack) => {
+        graphCopy.data.forEach((stack: SectionStack) => {
             let compareFunction: (a: Section, b: Section) => number;
             switch(ordering) {
                 case "country":
@@ -115,8 +138,17 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
             if (isReversed) stack.sections.reverse();
         });
 
-        return sortedGraphA;
+        return graphCopy;
     }, [graph, ordering, isReversed]);
+    const filteredGraph: AstronautGraph = useMemo(() => {
+        let sortedGraphCopy: AstronautGraph = structuredClone(sortedGraph);
+
+        sortedGraphCopy.data.forEach((sectionStack: SectionStack) => {
+            sectionStack.sections = sectionStack.sections.filter((section: Section) => activeCountryCodes.get(section.citizenship));
+        });
+
+        return sortedGraphCopy;
+    }, [sortedGraph, activeCountryCodes]);
 
     useEffect(() => {
         let resource: string = "/api/astronauts";
@@ -128,6 +160,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
             .then((graph: AstronautGraph) => {
                 setGraph(graph);
                 resetZoom();
+                updateCountryCodes(graph.data);
             })
             .catch(console.error);
     }, [station]);
@@ -175,7 +208,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
 
     const stacks = select(".sg-graph-content")
         .selectAll<SVGGElement, SectionStack>(".sg-section-stack")
-        .data(sortedGraph.data)
+        .data(filteredGraph.data)
         .join("g")
         .attr("class", "sg-section-stack");
 
@@ -193,7 +226,7 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
         .data(d => [d])
         .join("title")
         .text(d => `${d.name}\n` +
-            `${countryCodes.get(d.citizenship)}\n` +
+            `${countryCodeMap.get(d.citizenship)}\n` +
             (station == null && d.station != undefined ? `${d.station}\n` : "") +
             `${d.mission}\n` +
             (station == null ? "Launch: " : "Docked: ") + `${formatDate(d.dateRange[0])}\n` +
@@ -234,6 +267,11 @@ export default function AstronautsInDomain({countryCodes}: {countryCodes: Map<st
                         setReversed: setReversed
                     }
                 }]}/>
+                <CountryFilterOptions countryCodeMap={countryCodeMap}
+                                      countryCodes={countryCodes}
+                                      activeCountryCodes={activeCountryCodes}
+                                      setActiveCountryCodes={setActiveCountryCodes}
+                                      reset={(state:boolean) =>setActiveCountryCodes(setAllActiveCountryCodes(state))}/>
             </GraphOptions>
         </>
     );
