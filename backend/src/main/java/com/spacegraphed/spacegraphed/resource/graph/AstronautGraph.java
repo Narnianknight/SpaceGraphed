@@ -45,6 +45,7 @@ public class AstronautGraph {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class AstronautGraphSection {
         public List<LocalDateTime> dateRange = new ArrayList<>();
+        public boolean isOngoing;
         public String name;
         public String citizenship;
         public String station;
@@ -54,6 +55,7 @@ public class AstronautGraph {
         private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank) {
             this.dateRange.add(beginDate.toLocalDateTime());
             this.dateRange.add(endDate.toLocalDateTime());
+            this.isOngoing = endDate.isCurrent();
             this.name = name;
             this.citizenship = citizenship;
             if (!station.equals("-")) this.station = station;

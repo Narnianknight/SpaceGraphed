@@ -34,6 +34,7 @@ export type SectionStack = {
 
 export type Section = {
     dateRange: string[]
+    isOngoing: boolean
     name: string
     citizenship: string
     station?: string
@@ -230,7 +231,7 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
             (station == null && d.station != undefined ? `${d.station}\n` : "") +
             `${d.mission}\n` +
             (station == null ? "Launch: " : "Docked: ") + `${formatDate(d.dateRange[0])}\n` +
-            (station == null ? "Landing: " : "Undocked: ") + `${formatDate(d.dateRange[1])}\n` +
+            (d.isOngoing ? "Currently in orbit\n" : (station == null ? "Landing: " : "Undocked: ") + `${formatDate(d.dateRange[1])}\n`) +
             `${((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3)} days`
         );
 

@@ -15,9 +15,15 @@ export default function CountryFilterOptions({countryCodeMap, countryCodes, acti
         setActiveCountryCodes(codes);
     }
 
+    function sortByCountry(a: string, b: string) {
+        const aCountry = countryCodeMap.get(a);
+        const bCountry = countryCodeMap.get(b);
+        return aCountry != undefined && bCountry != undefined ? aCountry.localeCompare(bCountry) : a.localeCompare(b);
+    }
+
     return (
         <div className="sg-country-filter-options">
-            {Array.from(countryCodes).sort().map((countryCode) => {
+            {Array.from(countryCodes).sort(sortByCountry).map((countryCode) => {
                 return (
                     <button className={`sg-country-filter-option${activeCountryCodes.get(countryCode) ? " active" : ""}`} key={countryCode} onClick={() => toggleCountryCode(countryCode)}>
                         <span className="sg-country-filter-option-swatch" style={{backgroundColor: `var(--sg-country-${countryCode.toLowerCase()})`}}/>

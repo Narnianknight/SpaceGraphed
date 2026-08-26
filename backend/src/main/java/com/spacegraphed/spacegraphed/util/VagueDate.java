@@ -302,6 +302,13 @@ public class VagueDate implements Comparable<VagueDate> {
     }
 
     /**
+     * @return true if the event the vague date is referring to is still ongoing
+     */
+    public boolean isCurrent() {
+        return this.isCurrent;
+    }
+
+    /**
      * Compares this vague date to another vague date.
      * <p>
      * The comparison is primarily based on the vague date, from earliest to latest.
