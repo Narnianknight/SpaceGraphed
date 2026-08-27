@@ -200,6 +200,7 @@ main {
 .sg-country-filter-options {
     display: flex;
     flex-wrap: wrap;
+    width: 100%;
     height: fit-content;
     gap: 0.5rem;
 }

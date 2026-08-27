@@ -152,10 +152,7 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
     }, [sortedGraph, activeCountryCodes]);
 
     useEffect(() => {
-        let resource: string = "/api/astronauts";
-        if (station != null) {
-            resource += `/${station}`;
-        }
+        let resource: string = "/api" + window.location.pathname;
         fetch(resource)
             .then((response) => response.json())
             .then((graph: AstronautGraph) => {
