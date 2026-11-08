@@ -4,20 +4,19 @@ import {useEffect, useEffectEvent, useMemo, useState} from "react";
 
 import {
     type D3ZoomEvent,
-    scaleLinear,
     type ScaleLinear,
     type ScaleTime,
+    scaleLinear,
     scaleTime,
     select,
     zoom,
     zoomIdentity,
     ZoomTransform
 } from "d3";
-import {useParams} from "react-router-dom";
+import CountryFilterOptions from "../CountryFilterOptions.tsx";
 import GraphOptions from "../GraphOptions.tsx";
 import SelectOptions from "../SelectOptions.tsx";
 import SVGContainer from "../SVGContainer.tsx";
-import CountryFilterOptions from "../CountryFilterOptions.tsx";
 
 export type AstronautGraph = {
     title: string
@@ -44,7 +43,19 @@ export type Section = {
 
 const MILLIS_IN_YEAR: number = 31557600000;
 
-export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Map<string, string>}) {
+export default function AstronautsInDomain({graph, station, countryCodeMap, ordering, setOrdering, isReversed, setReversed, activeCountryCodes, setActiveCountryCodes, setAllActiveCountryCodes}:
+{
+    graph: AstronautGraph
+    station: string | undefined
+    countryCodeMap: Map<string, string>
+    ordering: string
+    setOrdering: (state: string) => void
+    isReversed: boolean
+    setReversed: (state: boolean) => void
+    activeCountryCodes: Map<string, boolean>
+    setActiveCountryCodes: (state: Map<string, boolean>) => void
+    setAllActiveCountryCodes: (state: boolean) => Map<string, boolean>
+}) {
 
     function scaleDate(d: SectionStack): number {
         return xScale(new Date(d.renderRange[0]));
@@ -77,33 +88,19 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
         return select(nodes[i].parentNode as SVGGElement).datum() as SectionStack;
     }
 
-    function updateCountryCodes(data: SectionStack[]): void {
+    useEffect(() => {
+        resetZoom();
+    }, [station]);
+
+    const countryCodes = useMemo(() => {
         let codes: Set<string> = new Set();
-        data.forEach((sectionStack: SectionStack) => {
+        graph.data.forEach((sectionStack: SectionStack) => {
             sectionStack.sections.forEach((section: Section) => {
                 codes.add(section.citizenship);
             })
         })
-        setCountryCodes(codes);
-    }
-
-    function setAllActiveCountryCodes(state: boolean): Map<string, boolean> {
-        let codes: Map<string, boolean> = new Map();
-        countryCodeMap.forEach((_name, code) => codes.set(code, state));
         return codes;
-    }
-
-    const {station} = useParams();
-    const [graph, setGraph] = useState<AstronautGraph>({title: "", domainMinimum: "", domainMaximum: "", rangeMaximum: 0, data: [{renderRange: [], sections: []}]}); // Stop complaining about being possibly undefined
-    const [ordering, setOrdering] = useState<string>("flight-order");
-    const [isReversed, setReversed] = useState<boolean>(false);
-    const [countryCodes, setCountryCodes] = useState<Set<string>>(new Set());
-    const [activeCountryCodes, setActiveCountryCodes] = useState<Map<string, boolean>>(() => setAllActiveCountryCodes(true));
-    useEffect(() => {
-        if (activeCountryCodes.size == 0) {
-            setActiveCountryCodes(setAllActiveCountryCodes(true));
-        }
-    }, [countryCodeMap]);
+    }, [station])
 
     const sortedGraph: AstronautGraph = useMemo(() => {
         function sortByFlightOrder(a: Section, b: Section) {
@@ -150,18 +147,6 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
 
         return sortedGraphCopy;
     }, [sortedGraph, activeCountryCodes]);
-
-    useEffect(() => {
-        let resource: string = "/api" + window.location.pathname;
-        fetch(resource)
-            .then((response) => response.json())
-            .then((graph: AstronautGraph) => {
-                setGraph(graph);
-                resetZoom();
-                updateCountryCodes(graph.data);
-            })
-            .catch(console.error);
-    }, [station]);
 
     const [width, setWidth] = useState<number>(0);
     const height: number = useMemo(() => {
@@ -232,6 +217,8 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
             `${((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3)} days`
         );
 
+    console.log("HERE");
+
     return (
         <>
             <title>{`${sortedGraph.title} | Space Graphed`}</title>
@@ -269,7 +256,7 @@ export default function AstronautsInDomain({countryCodeMap}: {countryCodeMap: Ma
                                       countryCodes={countryCodes}
                                       activeCountryCodes={activeCountryCodes}
                                       setActiveCountryCodes={setActiveCountryCodes}
-                                      reset={(state:boolean) =>setActiveCountryCodes(setAllActiveCountryCodes(state))}/>
+                                      reset={(state:boolean) => setActiveCountryCodes(setAllActiveCountryCodes(state))}/>
             </GraphOptions>
         </>
     );

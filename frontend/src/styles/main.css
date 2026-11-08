@@ -113,7 +113,12 @@ h1 {
 
 main {
     flex: 1;
-    width: 100%;
+}
+
+.sg-loading {
+    display: flex;
+    width: min-content;
+    margin: calc((100vh - 8rem) / 2 - 2.5rem) auto 0;
 }
 
 .sg-graph-content {

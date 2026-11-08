@@ -1,10 +1,11 @@
 import NavButton from "./NavButton.tsx";
+import {NavLink} from "react-router-dom";
 
 export default function Header() {
     return(
         <header>
             <div id="sg-header-container" className="sg-content-width">
-                <a id="sg-title" href="/">Space Graphed</a>
+                <NavLink id="sg-title" to="/">Space Graphed</NavLink>
                 <nav id="sg-nav">
                     <NavButton name="Astronauts in orbit" location="astronauts" links={[
                         {name: "Salyut 1", location: "astronauts/salyut-1"},

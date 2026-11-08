@@ -2,9 +2,20 @@ import "/src/styles/main.css";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
 import {BrowserRouter, Route, Routes} from "react-router-dom";
-import AstronautsInDomain from "./graphs/AstronautsInDomain.tsx";
 import Home from "./Home.tsx";
 import {type SetStateAction, useEffect, useState} from "react";
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import AstronautsInDomainQuery from "./graphs/AstronautsInDomainQuery.tsx";
+import PageNotFound from "./PageNotFound.tsx";
+
+const queryClient = new QueryClient();
+declare global {
+    interface Window {
+        __TANSTACK_QUERY_CLIENT__:
+            import('@tanstack/query-core').QueryClient
+    }
+}
+window.__TANSTACK_QUERY_CLIENT__ = queryClient // Dev tools
 
 export default function App() {
 
@@ -19,17 +30,20 @@ export default function App() {
     }, []);
 
     return (
-        <BrowserRouter>
-            <Header />
-            <main className="sg-content-width">
-                <Routes>
-                    <Route index element={<Home />}/>
-                    <Route path={"astronauts"}>
-                        <Route path=":station?" element={<AstronautsInDomain countryCodeMap={countryCodeMap}/>}/>
-                    </Route>
-                </Routes>
-            </main>
-            <Footer />
-        </BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+            <BrowserRouter>
+                <Header />
+                <main className="sg-content-width">
+                    <Routes>
+                        <Route index element={<Home />}/>
+                        <Route path={"astronauts"}>
+                            <Route path=":station?" element={<AstronautsInDomainQuery countryCodeMap={countryCodeMap}/>}/>
+                        </Route>
+                        <Route path="*" element={<PageNotFound />}/>
+                    </Routes>
+                </main>
+                <Footer />
+            </BrowserRouter>
+        </QueryClientProvider>
     );
 }
