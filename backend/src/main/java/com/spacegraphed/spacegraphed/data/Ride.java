@@ -44,7 +44,7 @@ public class Ride {
      * @return the ride's mission's hsfTag
      */
     public String getHsfTag() {
-        return roleCode.split("/")[0];
+        return this.roleCode.split("/")[0];
     }
 
     @Override

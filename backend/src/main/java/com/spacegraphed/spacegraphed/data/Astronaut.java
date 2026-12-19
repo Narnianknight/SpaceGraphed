@@ -33,18 +33,24 @@ public class Astronaut {
      * @param fields A list of elements from one astronaut row
      */
     public Astronaut(List<String> fields) {
-        astronautId = fields.get(0);
-        name = generateName(fields.get(1));
-        commonName = generateCommonName(fields.get(1));
-        sex = fields.get(11);
-        birthDate = VagueDate.parse(fields.get(3));
-        deathDate = VagueDate.parse(fields.get(4));
-        citizenship = consolidateCodes(fields.get(5).equals("?") ? null : fields.get(5).replace("?", ""));
-        status = fields.get(7);
-        numberOfFlights = Integer.parseInt(fields.get(8));
-        numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
-        duration = Utilities.parseDuration(fields.get(10));
-        flag = fields.get(14);
+        this.astronautId = fields.get(0);
+        this.name = generateName(fields.get(1)
+                .replace("Al-Saud,Sultan ibn Salman ibn Abdulaziz", "Al-Saud, Sultan ibn Salman ibn Abdulaziz") // GCAT error
+                .replace("Overmyer,  Robert Franklyn", "Overmyer, Robert Franklyn") // GCAT error
+        );
+        this.commonName = generateCommonName(fields.get(1)
+                .replace("Al-Saud,Sultan ibn Salman ibn Abdulaziz", "Al-Saud, Sultan ibn Salman ibn Abdulaziz") // GCAT error
+                .replace("Overmyer,  Robert Franklyn", "Overmyer, Robert Franklyn") // GCAT error
+        );
+        this.sex = fields.get(11);
+        this.birthDate = VagueDate.parse(fields.get(3));
+        this.deathDate = VagueDate.parse(fields.get(4));
+        this.citizenship = consolidateCodes(fields.get(5).equals("?") ? null : fields.get(5).replace("?", ""));
+        this.status = fields.get(7);
+        this.numberOfFlights = Integer.parseInt(fields.get(8));
+        this.numberOfFlightsIncludingAborts = Integer.parseInt(fields.get(9));
+        this.duration = Utilities.parseDuration(fields.get(10));
+        this.flag = fields.get(14);
     }
 
     /**
@@ -57,17 +63,17 @@ public class Astronaut {
         Name = Name.stripTrailing();
         String name;
         if (Name.contains(",")) {
-            name = Utilities.match(Name, "(?<=^.+,\\s)[^,]+?(?=,|$)") +
-                    " " + Utilities.match(Name, "^.+?(?=,\\s)") +
-                    Utilities.match(Name, "(?<=,[^,]+,)\\s\\S+$");
+            name = Utilities.match(Name, "(?<=^.+,\\s)[^,]+?(?=,|$)") + // First name
+                    " " + Utilities.match(Name, "^.+?(?=,\\s)") + // Surname
+                    Utilities.match(Name, "(?<=,[^,]+,)\\s\\S+$"); // Suffix
         } else {
             name = Name;
         }
         return name
-                .replaceAll("\\*", "")
-                .replaceAll("\\s\\(\\S+\\)","")
-                .replaceAll("\\s'.+'","")
-                .replaceAll("Jr$", "Jr.");
+                .replaceAll("\\*", "") // Remove commonly-used middle name marker
+                .replaceAll("\\s\\(\\S+\\)","") // Remove maiden name
+                .replaceAll("\\s'.+'","") // Remove nickname
+                .replaceAll("Jr$", "Jr."); // Add . to Jr
     }
 
     /**
@@ -80,23 +86,23 @@ public class Astronaut {
         Name = Name.stripTrailing();
         String name;
         if (Name.contains(" '")) {
-            name = Utilities.match(Name, "(?<=\\s').+(?=')") +
-                    (Utilities.match(Name, "(?<=\\s').+(?=')").contains(" ") ? "" :
-                            " " + Utilities.match(Name, "^.+?(?=,\\s)"));
+            name = Utilities.match(Name, "(?<=\\s').+(?=')") + // Nickname, used as first
+                    (Utilities.match(Name, "(?<=\\s').+(?=')").contains(" ") ? "" :  // Omit surname if nickname includes first and last name
+                            " " + Utilities.match(Name, "^.+?(?=,\\s)")); // Surname
         } else if (Name.contains("*")) {
-            name = Utilities.match(Name, "(?<=\\*).+?(?=,|\\s|$)") +
-                    " " + Utilities.match(Name, "^.+?(?=,\\s|$)");
+            name = Utilities.match(Name, "(?<=\\*).+?(?=,|\\s|$)") + // Middle name, used as first
+                    " " + Utilities.match(Name, "^.+?(?=,\\s|$)"); // Surname
         } else if (Name.contains(",")) {
-            name = Utilities.match(Name, "(?<=^.+,\\s)[^,]+?(?=\\s|$)") +
-                    " " + Utilities.match(Name, "^.+?(?=,\\s)");
+            name = Utilities.match(Name, "(?<=^.+,\\s)[^,]+?(?=\\s|$)") + // First name
+                    " " + Utilities.match(Name, "^.+?(?=,\\s)"); // Surname
         } else {
             name = Name;
         }
         return name
-                .replaceAll("\\*", "")
-                .replaceAll("\\s\\(\\S+\\)","")
-                .replaceAll("\\s'.+'","")
-                .replaceAll("Jr$", "Jr.");
+                .replaceAll("\\*", "") // Remove commonly-used middle name marker
+                .replaceAll("\\s\\(\\S+\\)","") // Remove maiden name
+                .replaceAll("\\s'.+'","") // Remove nickname
+                .replaceAll("Jr$", "Jr."); // Add . to Jr
     }
 
     /**
@@ -119,6 +125,6 @@ public class Astronaut {
     }
 
     public String toString() {
-        return name;
+        return this.name;
     }
 }

@@ -18,10 +18,10 @@ public class Organization {
      * @param fields A list of elements from one organization row
      */
     public Organization(List<String> fields) {
-        code = fields.get(0);
-        stateCode = fields.get(2);
-        type = fields.get(3);
-        name = cleanNames(fields.get(14));
+        this.code = fields.get(0);
+        this.stateCode = fields.get(2);
+        this.type = fields.get(3);
+        this.name = cleanNames(fields.get(14));
     }
 
     /**

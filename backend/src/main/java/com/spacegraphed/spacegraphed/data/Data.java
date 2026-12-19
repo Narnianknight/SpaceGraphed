@@ -28,7 +28,7 @@ public class Data {
 
     public static void buildDataset() {
         astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
-        missions = buildDataArrayList(MISSION_URL, Mission::new); // TODO: Error log new station
+        missions = buildDataArrayList(MISSION_URL, Mission::new);
         countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
         rides = buildDataArrayList(RIDE_URL, Ride::new);
         segments = buildDataArrayList(SEGMENT_URL, Segment::new);

@@ -24,13 +24,13 @@ public class Segment implements Comparable<Segment> {
      * @param fields A list of elements from one segment row
      */
     public Segment(List<String> fields) {
-        rideRoleCode = fields.get(0);
-        segmentNumber = Integer.parseInt(fields.get(1));
-        segRoleCode = fields.get(2);
-        beginSegment = fields.get(7);
-        endSegment = fields.get(9);
-        beginningDate = VagueDate.parse(fields.get(6));
-        endDate = fields.get(8).equals("-") ? VagueDate.parse(fields.get(6) + "*") : VagueDate.parse(fields.get(8)); // Ensure segments with no ending date are marked as current
+        this.rideRoleCode = fields.get(0);
+        this.segmentNumber = Integer.parseInt(fields.get(1));
+        this.segRoleCode = fields.get(2);
+        this.beginSegment = fields.get(7);
+        this.endSegment = fields.get(9);
+        this.beginningDate = VagueDate.parse(fields.get(6));
+        this.endDate = fields.get(8).equals("-") ? VagueDate.parse(fields.get(6) + "*") : VagueDate.parse(fields.get(8)); // Ensure segments with no ending date are marked as current
     }
 
     /**
@@ -41,33 +41,33 @@ public class Segment implements Comparable<Segment> {
      * @return the segment's mission's hsfTag
      */
     public String getHsfTag() {
-        return segRoleCode.split("/")[0];
+        return this.segRoleCode.split("/")[0];
     }
 
     /**
      * @return true if the beginning of the segment was a launch
      */
     public boolean isLaunch() {
-        return beginSegment.matches("^Launch on .+");
+        return this.beginSegment.matches("^Launch on .+");
     }
 
     /**
      * @return true if the astronaut in the segment is still in orbit
      */
     public boolean isInOrbit() {
-        return endSegment.matches("In orbit");
+        return this.endSegment.matches("In orbit");
     }
 
     /**
      * @return true if the end of the segment was a landing/splashdown
      */
     public boolean isLanding() {
-        return endSegment.matches("^Land(ed)? on .+");
+        return this.endSegment.matches("^Land(ed)? on .+");
     }
 
     @Override
     public String toString() {
-        return beginSegment + " - " + endSegment;
+        return this.beginSegment + " - " + this.endSegment;
     }
 
     /**
@@ -81,6 +81,6 @@ public class Segment implements Comparable<Segment> {
      */
     @Override
     public int compareTo(Segment otherSegment) {
-        return beginningDate.compareTo(otherSegment.beginningDate) == 0 ? endDate.compareTo(otherSegment.endDate) : beginningDate.compareTo(otherSegment.beginningDate);
+        return this.beginningDate.compareTo(otherSegment.beginningDate) == 0 ? this.endDate.compareTo(otherSegment.endDate) : this.beginningDate.compareTo(otherSegment.beginningDate);
     }
 }

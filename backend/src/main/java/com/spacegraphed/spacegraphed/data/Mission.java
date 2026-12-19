@@ -27,19 +27,19 @@ public class Mission {
      * @param fields A list of elements from one mission row
      */
     public Mission(List<String> fields) {
-        hsfId = fields.get(0);
-        hsfTag = fields.get(1);
-        designation = fields.get(2);
-        name = fields.get(4);
-        beginningDate = VagueDate.parse(fields.get(5));
-        endDate = VagueDate.parse(fields.get(6));
-        station = fields.get(10);
-        program = fields.get(11);
-        type = fields.get(16);
+        this.hsfId = fields.get(0);
+        this.hsfTag = fields.get(1);
+        this.designation = fields.get(2);
+        this.name = fields.get(4);
+        this.beginningDate = VagueDate.parse(fields.get(5));
+        this.endDate = VagueDate.parse(fields.get(6));
+        this.station = fields.get(10);
+        this.program = fields.get(11);
+        this.type = fields.get(16);
     }
 
     @Override
     public String toString() {
-        return name;
+        return this.name;
     }
 }
