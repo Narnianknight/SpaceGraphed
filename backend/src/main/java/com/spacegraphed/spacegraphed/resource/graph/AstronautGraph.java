@@ -174,6 +174,7 @@ public class AstronautGraph {
 
         VagueDate lastSectionTransition = domainRides.getFirst().getValue1();
 
+        boolean domainIsCurrent = false;
         for (Triplet<Ride, VagueDate, VagueDate> ride : domainRides) {
             VagueDate incomingDate = ride.getValue1();
 
@@ -181,12 +182,19 @@ public class AstronautGraph {
             lastSectionTransition = incomingDate;
 
             astronautsInDomainBuffer.add(ride);
+
+            if (ride.getValue2().isCurrent()) {
+                domainIsCurrent = true;
+            }
         }
         updateSectionStacks(lastSectionTransition, VagueDate.now(), astronautsInDomainBuffer, sectionStacks);
 
         this.data = new ArrayList<>(sectionStacks.values());
-        this.domainMinimum = this.data.getFirst().renderRange.getFirst();
+        this.domainMinimum = this.data.getFirst().renderRange.getFirst().minusDays(1); // Render one day before first launch
         this.domainMaximum = this.data.getLast().renderRange.getLast();
+        if (!domainIsCurrent) { // Only render one extra day if no one is in the domain
+            this.domainMaximum = this.domainMaximum.plusDays(1);
+        }
     }
 
     /**
