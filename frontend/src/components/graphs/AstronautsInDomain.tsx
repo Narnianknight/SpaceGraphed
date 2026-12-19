@@ -1,6 +1,7 @@
 import DateXAxis from "../DateXAxis.tsx";
 import YAxis from "../YAxis.tsx";
 import {useEffect, useEffectEvent, useMemo, useState} from "react";
+import { NavLink } from "react-router-dom";
 
 import {
     type D3ZoomEvent,
@@ -39,8 +40,10 @@ export type Section = {
     station?: string
     mission: string
     flightRank: number
+    hoverText?: string
 }
 
+const MILLIS_IN_DAY: number = 86400000;
 const MILLIS_IN_YEAR: number = 31557600000;
 
 export default function AstronautsInDomain({graph, station, countryCodeMap, ordering, setOrdering, isReversed, setReversed, activeCountryCodes, setActiveCountryCodes, setAllActiveCountryCodes}:
@@ -121,7 +124,7 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
 
         let graphCopy: AstronautGraph = structuredClone(graph);
 
-        graphCopy.data.forEach((stack: SectionStack) => {
+        graphCopy.data.forEach((sectionStack: SectionStack) => {
             let compareFunction: (a: Section, b: Section) => number;
             switch(ordering) {
                 case "country":
@@ -132,8 +135,18 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
                     compareFunction = sortByFlightOrder;
             }
 
-            stack.sections.sort(compareFunction)
-            if (isReversed) stack.sections.reverse();
+            sectionStack.sections.sort(compareFunction)
+            if (isReversed) sectionStack.sections.reverse();
+
+            sectionStack.sections.forEach((section: Section) => {
+                section.hoverText = `${section.name}\n` +
+                    `${countryCodeMap.get(section.citizenship)}\n` +
+                    (station == null && section.station != undefined ? `${section.station}\n` : "") +
+                    `${section.mission}\n` +
+                    (station == null ? "Launch: " : "Docked: ") + `${formatDate(section.dateRange[0])}\n` +
+                    (section.isOngoing ? "Currently in orbit\n" : (station == null ? "Landing: " : "Undocked: ") + `${formatDate(section.dateRange[1])}\n`) +
+                    `${((new Date(section.dateRange[1]).getTime() - new Date(section.dateRange[0]).getTime()) / MILLIS_IN_DAY).toFixed(3)} days`
+            });
         });
 
         return graphCopy;
@@ -203,21 +216,12 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
         .attr("y", (_d, i) => yScale(i + 1))
         .attr("width", (_d, i, nodes) => sectionDuration(parent(nodes, i)))
         .attr("height", one)
-        .attr("class", d => d.name)
+        .attr("class", d => d.name.toLowerCase().replaceAll(" ", "-"))
         .style("fill", colorScale)
         .selectAll("title")
         .data(d => [d])
         .join("title")
-        .text(d => `${d.name}\n` +
-            `${countryCodeMap.get(d.citizenship)}\n` +
-            (station == null && d.station != undefined ? `${d.station}\n` : "") +
-            `${d.mission}\n` +
-            (station == null ? "Launch: " : "Docked: ") + `${formatDate(d.dateRange[0])}\n` +
-            (d.isOngoing ? "Currently in orbit\n" : (station == null ? "Landing: " : "Undocked: ") + `${formatDate(d.dateRange[1])}\n`) +
-            `${((new Date(d.dateRange[1]).getTime() - new Date(d.dateRange[0]).getTime()) / 86400000).toFixed(3)} days`
-        );
-
-    console.log("HERE");
+        .text(d => d.hoverText ? d.hoverText : null);
 
     return (
         <>
@@ -258,6 +262,18 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
                                       setActiveCountryCodes={setActiveCountryCodes}
                                       reset={(state:boolean) => setActiveCountryCodes(setAllActiveCountryCodes(state))}/>
             </GraphOptions>
+            {station == undefined &&
+                <p>
+                    This graph would be "Astronauts in space," but due to their short nature, suborbital flights are too narrow to display in a meaningful way.
+                    Hence, only flights which actually reached orbit are included.
+                </p>
+            }
+            {station != undefined && ["mir", "iss"].includes(station) &&
+                <p>
+                    Due to <NavLink className="sg-text-link" to="https://planet4589.org/space/astro/web/segcols.html">the way</NavLink> flight segments are tracked,
+                    Space Shuttle docking times are not available, so they are taken from Wikipedia instead.
+                </p>
+            }
         </>
     );
 }

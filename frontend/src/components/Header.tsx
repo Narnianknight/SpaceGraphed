@@ -21,6 +21,7 @@ export default function Header() {
                         {name: "Tiangong 2", location: "astronauts/tiangong-2"},
                         {name: "Tiangong Space Station", location: "astronauts/tiangong"}
                     ]}/>
+                    <NavButton name="About" location="about"/>
                 </nav>
             </div>
         </header>

@@ -2,8 +2,9 @@
     font-family: Helvetica Neue, Helvetica, sans-serif;
 
     --sg-header-background: #4070d0;
-    --sg-nav-hover-background: #3060c0;
+    --sg-nav-background-hover: #3060c0;
     --sg-footer-background: #cccccc;
+    --sg-link-text: #4070d0;
     --sg-border: #d3d3d3;
     --sg-hovered-button: #d3d3d3;
     --sg-active-button-background: #e0e0e0;
@@ -85,7 +86,7 @@ header {
 .sg-nav-link:hover,
 .sg-nav-dropdown-link:hover {
     border-radius: 0.25rem;
-    background-color: var(--sg-nav-hover-background);
+    background-color: var(--sg-nav-background-hover);
 }
 
 .sg-nav-dropdown-content {
@@ -113,6 +114,19 @@ h1 {
 
 main {
     flex: 1;
+}
+
+p {
+    padding-left: 1rem;
+}
+
+.sg-text-link {
+    color: var(--sg-link-text);
+    text-decoration: none;
+}
+
+.sg-text-link:hover {
+    text-decoration: underline;
 }
 
 .sg-loading {
@@ -253,7 +267,7 @@ footer {
 }
 
 #sg-footer-spacer {
-    height: 0.5rem;
+    height: 1rem;
 }
 
 #sg-footer-container {
@@ -270,5 +284,5 @@ footer {
 
 .sg-scroll-hack-wrapper {
     width: 50vw;
-    height: 0.5rem;
+    height: 1rem;
 }
