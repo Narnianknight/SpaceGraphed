@@ -24,15 +24,15 @@ public class Utilities {
     }
 
     /**
-     * Returns a {@code T}, parsed from a json file
+     * Returns a {@code T}, parsed from a JSON file
      *
-     * @param fileName the name of the file in the {@code resources} directory
+     * @param pathName the path of the file in the {@code resources} directory
      * @param typeReference reference to class of {@code T}
-     * @param <T> the type of the object the json represents
-     * @return a {@code T} matching the json file
+     * @return a {@code T} matching the JSON file
+     * @param <T> the type of the object the JSON represents
      */
-    public static <T> T readJson(String fileName, TypeReference<T> typeReference) {
-        return new ObjectMapper().readValue(getResourceInputStream(fileName), typeReference);
+    public static <T> T readJson(String pathName, TypeReference<T> typeReference) {
+        return new ObjectMapper().readValue(getResourceInputStream(pathName), typeReference);
     }
 
     /**

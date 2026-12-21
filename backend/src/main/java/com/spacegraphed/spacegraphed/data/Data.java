@@ -1,8 +1,12 @@
 package com.spacegraphed.spacegraphed.data;
 
+import com.spacegraphed.spacegraphed.util.Cache;
 import com.spacegraphed.spacegraphed.util.Network;
 import com.spacegraphed.spacegraphed.util.VagueDate;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.function.Function;
 
@@ -24,11 +28,11 @@ public class Data {
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
     public static void buildDataset() {
-        astronauts = buildDataArrayList(ASTRONAUT_URL, Astronaut::new);
-        missions = buildDataArrayList(MISSION_URL, Mission::new);
-        countries = buildDataArrayList(ORGANIZATION_URL, Organization::new);
-        rides = buildDataArrayList(RIDE_URL, Ride::new);
-        segments = buildDataArrayList(SEGMENT_URL, Segment::new);
+        astronauts = buildDataArrayList("astronauts", ASTRONAUT_URL, Astronaut::new);
+        missions = buildDataArrayList("missions", MISSION_URL, Mission::new);
+        countries = buildDataArrayList("countries", ORGANIZATION_URL, Organization::new);
+        rides = buildDataArrayList("rides", RIDE_URL, Ride::new);
+        segments = buildDataArrayList("segments", SEGMENT_URL, Segment::new);
 
         TreeMap<String, Astronaut> astronautTreeMap = new TreeMap<>();
         TreeMap<String, Mission> missionTreeMap = new TreeMap<>();
@@ -76,16 +80,27 @@ public class Data {
     }
 
     /**
-     * Creates a list of {@code T} from the corresponding GCAT tsv resource using {@code T}'s constructor
+     * Creates a list of {@code T} from the corresponding GCAT tsv resource using {@code T}'s constructor.
+     * If the resource is not available from the network, a cached copy is used
      *
+     * @param name the name of the list
      * @param url the URL of the GCAT resource
      * @param constructor the constructor of {@code T}, which takes the entries of a GCAT tsv file row
      * @return a list of {@code T}
      * @param <T> A GCAT datatype, e.g. astronaut, mission, ride
      */
-    private static <T> List<T> buildDataArrayList(String url, Function<List<String>, T> constructor) {
+    private static <T> List<T> buildDataArrayList(String name, String url, Function<List<String>, T> constructor) {
+        ArrayList<List<String>> lines;
+        String pathName = String.format("data/%s.json", name);
+        try {
+            lines = Network.getGcatData(url);
+            Cache.writeToCache(pathName, lines);
+        } catch (JacksonException | IOException | InterruptedException e) {
+            lines = Cache.readFromCache(pathName, new TypeReference<ArrayList<List<String>>>() {});
+        }
+
         List<T> items = new ArrayList<>();
-        Network.getGcatData(url).forEach(row -> items.add(constructor.apply(row)));
+        lines.forEach(row -> items.add(constructor.apply(row)));
         return items;
     }
 

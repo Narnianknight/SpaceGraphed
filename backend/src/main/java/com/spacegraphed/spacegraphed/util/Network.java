@@ -21,12 +21,10 @@ public class Network {
      * @param uri HTTP request URI
      * @return an HTTP response
      */
-    private static HttpResponse<String> getRequest(String uri) {
+    private static HttpResponse<String> getRequest(String uri) throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpRequest request = HttpRequest.newBuilder().uri(URI.create(uri)).build();
             return client.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException | InterruptedException e) {
-            throw new RuntimeException(e);
         }
     }
 
@@ -34,28 +32,25 @@ public class Network {
      * Obtains a list of data from GCAT, removes the headers, and strips the whitespace from all the elements
      * @param url The URL of the TSV file to download
      * @return the list of cleaned data
+     * @throws IOException if the data cannot be retrieved
      */
-    public static ArrayList<List<String>> getGcatData(String url) {
+    public static ArrayList<List<String>> getGcatData(String url) throws IOException, InterruptedException {
         String file = getRequest(url).body();
         ArrayList<List<String>> data = new ArrayList<>();
 
         BufferedReader reader = new BufferedReader(new StringReader(file));
         String line;
-        try {
-            while ((line = reader.readLine()) != null) {
-                if (line.startsWith("#")) {
-                    if (line.matches("# Updated .+")) {
-                        VagueDate date = VagueDate.parse(line.split("# Updated ")[1]);
-                        if (Data.gcatLastUpdate.isBefore(date)) {
-                            Data.gcatLastUpdate = date;
-                        }
+        while ((line = reader.readLine()) != null) {
+            if (line.startsWith("#")) {
+                if (line.matches("# Updated .+")) {
+                    VagueDate date = VagueDate.parse(line.split("# Updated ")[1]);
+                    if (Data.gcatLastUpdate.isBefore(date)) {
+                        Data.gcatLastUpdate = date;
                     }
-                    continue;
                 }
-                data.add(Arrays.stream(line.split("\t")).map(String::strip).toList());
+                continue;
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+            data.add(Arrays.stream(line.split("\t")).map(String::strip).toList());
         }
         return data;
     }
