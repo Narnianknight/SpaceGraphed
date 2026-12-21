@@ -1,5 +1,9 @@
 package com.spacegraphed.spacegraphed.util;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.InputStream;
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -8,6 +12,28 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Utilities {
+
+    /**
+     * Creates an {@code InputStream} from a resource file
+     * @param fileName the name of the file in the {@code resources} directory
+     * @return an {@code InputStream} of the resource file
+     */
+    static InputStream getResourceInputStream(String fileName) {
+        ClassLoader loader = Utilities.class.getClassLoader();
+        return loader.getResourceAsStream(fileName);
+    }
+
+    /**
+     * Returns a {@code T}, parsed from a json file
+     *
+     * @param fileName the name of the file in the {@code resources} directory
+     * @param typeReference reference to class of {@code T}
+     * @param <T> the type of the object the json represents
+     * @return a {@code T} matching the json file
+     */
+    public static <T> T readJson(String fileName, TypeReference<T> typeReference) {
+        return new ObjectMapper().readValue(getResourceInputStream(fileName), typeReference);
+    }
 
     /**
      * Returns a match for a regular expression in a string
@@ -54,7 +80,7 @@ public class Utilities {
     }
 
     /**
-     * Convert a {@link Duration} to a string with the format {@code DD:hh:mm:ss}
+     * Converts a {@link Duration} to a string with the format {@code DD:hh:mm:ss}
      * @param duration A {@code Duration}
      * @return a formatted string
      */

@@ -2,10 +2,7 @@ package com.spacegraphed.spacegraphed.data;
 
 import com.spacegraphed.spacegraphed.util.Network;
 import com.spacegraphed.spacegraphed.util.VagueDate;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 
-import java.io.File;
 import java.util.*;
 import java.util.function.Function;
 
@@ -90,18 +87,6 @@ public class Data {
         List<T> items = new ArrayList<>();
         Network.getGcatData(url).forEach(row -> items.add(constructor.apply(row)));
         return items;
-    }
-
-    /**
-     * Returns a {@code T}, parsed from a json file
-     *
-     * @param fileName the name of the file in the {@code resources} directory
-     * @param typeReference class of {@code T}
-     * @return a {@code T} matching the json file
-     * @param <T> the type of the object the json represents
-     */
-    public static <T> T readJson(String fileName, TypeReference<T> typeReference) {
-        return new ObjectMapper().readValue(new File("src/main/resources/" + fileName), typeReference);
     }
 
     /**

@@ -1,9 +1,9 @@
 package com.spacegraphed.spacegraphed.resource.graph;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.data.Mission;
 import com.spacegraphed.spacegraphed.data.Ride;
+import com.spacegraphed.spacegraphed.util.Utilities;
 import com.spacegraphed.spacegraphed.util.VagueDate;
 import org.javatuples.Triplet;
 import tools.jackson.core.type.TypeReference;
@@ -117,7 +117,7 @@ public class AstronautGraph {
         if (station.equals("Mir")) rideSet.removeIf(ride -> ride.getHsfTag().equals("STS63")); // Mir mission that did not actually dock to Mir
         if (station.equals("ISS")) rideSet.removeIf(ride -> ride.getHsfTag().equals("STS125")); // GCAT data error
 
-        Map<String, List<String>> stsDockingTimeData = Data.readJson("data/sts-docking-date-times.json", new TypeReference<Map<String, List<String>>>() {}); // STS rides to the ISS do not always have docking segments; Data from Wikipedia
+        Map<String, List<String>> stsDockingTimeData = Utilities.readJson("data/sts-docking-date-times.json", new TypeReference<Map<String, List<String>>>() {}); // STS rides to the ISS do not always have docking segments; Data from Wikipedia
 
         ArrayList<Triplet<Ride, VagueDate, VagueDate>> stationRides = new ArrayList<>();
         for (Ride ride : rideSet) {
