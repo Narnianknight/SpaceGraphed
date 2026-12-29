@@ -1,28 +1,34 @@
 package com.spacegraphed.spacegraphed.controller;
 
+import com.spacegraphed.spacegraphed.cache.JsonCache;
 import com.spacegraphed.spacegraphed.data.Data;
 import com.spacegraphed.spacegraphed.resource.graph.AstronautGraph;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.core.type.TypeReference;
 
 import java.util.Map;
 
 @RestController
+@RequestMapping(produces = "application/json")
 public class Controller {
 
-    @RequestMapping(value = "astronauts/{*station}", produces = "application/json")
+    @GetMapping("astronauts/{*station}")
     public AstronautGraph astronautGraph(@PathVariable String station) {
         if (station.isEmpty()) {
-            return new AstronautGraph(Data.missions);
+            return JsonCache.get("resource/graph/astronauts.json",
+                    new TypeReference<AstronautGraph>() {},
+                    () -> new AstronautGraph(Data.missions)
+            );
         }
-        station = station.replace("/", "");
-        return new AstronautGraph(Data.missions, Data.getGcatStationName(station));
+
+        return JsonCache.get(String.format("resource/graph/astronauts%s.json", station),
+                new TypeReference<AstronautGraph>() {},
+                () -> new AstronautGraph(Data.missions, Data.getGcatStationName(station.replace("/", "")))
+        );
     }
 
-    @RequestMapping(value = "country-codes", produces = "application/json")
+    @GetMapping("country-codes")
     public Map<String, String> countryCodes() {
         return Data.countryCodes;
     }

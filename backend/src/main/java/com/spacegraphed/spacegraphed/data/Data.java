@@ -1,6 +1,6 @@
 package com.spacegraphed.spacegraphed.data;
 
-import com.spacegraphed.spacegraphed.util.Cache;
+import com.spacegraphed.spacegraphed.cache.JsonCache;
 import com.spacegraphed.spacegraphed.util.Network;
 import com.spacegraphed.spacegraphed.util.VagueDate;
 import tools.jackson.core.JacksonException;
@@ -12,6 +12,7 @@ import java.util.function.Function;
 
 public class Data {
     public static VagueDate gcatLastUpdate = VagueDate.parse("0");
+    private static boolean dataIsNull = true;
 
     public static List<Astronaut> astronauts = null;
     public static List<Mission> missions = null;
@@ -27,12 +28,70 @@ public class Data {
     private static final String RIDE_URL = "https://planet4589.org/space/astro/tsv/rides.tsv";
     private static final String SEGMENT_URL = "https://planet4589.org/space/astro/tsv/segments.tsv";
 
+    /**
+     * Builds the dataset from GCAT.
+     * If there is an error of any sort (i.e. network or dataset building),
+     * it retrieves cached raw data and tries building again.
+     * If there is an error building with the cached raw data and there is no built dataset in memory,
+     * the program terminates.
+     */
     public static void buildDataset() {
-        astronauts = buildDataArrayList("astronauts", ASTRONAUT_URL, Astronaut::new);
-        missions = buildDataArrayList("missions", MISSION_URL, Mission::new);
-        countries = buildDataArrayList("countries", ORGANIZATION_URL, Organization::new);
-        rides = buildDataArrayList("rides", RIDE_URL, Ride::new);
-        segments = buildDataArrayList("segments", SEGMENT_URL, Segment::new);
+
+        List<List<String>> astronautsLines;
+        List<List<String>> missionsLines;
+        List<List<String>> organizationsLines;
+        List<List<String>> ridesLines;
+        List<List<String>> segmentsLines;
+
+        try {
+            astronautsLines = getRawDataList("astronauts", ASTRONAUT_URL);
+            missionsLines = getRawDataList("missions", MISSION_URL);
+            organizationsLines = getRawDataList("organizations", ORGANIZATION_URL);
+            ridesLines = getRawDataList("rides", RIDE_URL);
+            segmentsLines = getRawDataList("segments", SEGMENT_URL);
+
+            buildDataSet(astronautsLines, missionsLines, organizationsLines, ridesLines, segmentsLines);
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            try {
+                astronautsLines = JsonCache.readFromCache("data/astronauts.json", new TypeReference<ArrayList<List<String>>>() {});
+                missionsLines = JsonCache.readFromCache("data/missions.json", new TypeReference<ArrayList<List<String>>>() {});
+                organizationsLines = JsonCache.readFromCache("data/organizations.json", new TypeReference<ArrayList<List<String>>>() {});
+                ridesLines = JsonCache.readFromCache("data/rides.json", new TypeReference<ArrayList<List<String>>>() {});
+                segmentsLines = JsonCache.readFromCache("data/segments.json", new TypeReference<ArrayList<List<String>>>() {});
+
+                buildDataSet(astronautsLines, missionsLines, organizationsLines, ridesLines, segmentsLines);
+            } catch (IOException exception) {
+                e.printStackTrace();
+                if (dataIsNull) System.exit(74);
+            }
+        }
+    }
+
+    /**
+     * Performs the following operations on the data
+     * <ul>
+     *     <li>Creates objects from raw data</li>
+     *     <li>Provides rides, astronauts, missions, and segments references to each other</li>
+     *     <li>Sorts segments</li>
+     *     <li>Removes non-country organizations and consolidates historical country states</li>
+     *     <li>Removes chimpanzee astronaut entries</li>
+     * </ul>
+     * If these are successful, it assigns the data to the public data references,
+     * caches them, and invalidates cached data dependent on the dataset.
+     */
+    private static void buildDataSet(List<List<String>> astronautsLines,
+                                     List<List<String>> missionsLines,
+                                     List<List<String>> organizationsLines,
+                                     List<List<String>> ridesLines,
+                                     List<List<String>> segmentsLines
+    ) throws IOException {
+        List<Astronaut> astronauts = buildDataList(astronautsLines, Astronaut::new);
+        List<Mission> missions = buildDataList(missionsLines, Mission::new);
+        List<Organization> organizations = buildDataList(organizationsLines, Organization::new);
+        List<Ride> rides = buildDataList(ridesLines, Ride::new);
+        List<Segment> segments = buildDataList(segmentsLines, Segment::new);
 
         TreeMap<String, Astronaut> astronautTreeMap = new TreeMap<>();
         TreeMap<String, Mission> missionTreeMap = new TreeMap<>();
@@ -63,6 +122,7 @@ public class Data {
         Collections.sort(segments);
 
         // Remove non-country organizations and consolidate country versions (Germany, USSR)) and data error (Tuva)
+        List<Organization> countries = new ArrayList<>(organizations);
         countries.removeIf(organization -> !organization.type.equals("CY") || List.of("DD", "DR", "DX", "SU").contains(organization.stateCode) || organization.name.equals("Tuva"));
 
         // Remove chimpanzees
@@ -74,31 +134,55 @@ public class Data {
         });
         segments.removeIf(segment -> segment.ride == null || segment.ride.astronautId.startsWith("AA"));
 
-        for (Organization country : countries) {
+        for (Organization country : organizations) {
             countryCodes.put(country.code, country.name);
         }
+
+        Data.astronauts = astronauts;
+        Data.missions = missions;
+        Data.countries = countries;
+        Data.rides = rides;
+        Data.segments = segments;
+        dataIsNull = false;
+
+        JsonCache.writeToCache("data/astronauts.json", astronautsLines);
+        JsonCache.writeToCache("data/missions.json", missionsLines);
+        JsonCache.writeToCache("data/organizations.json", organizationsLines);
+        JsonCache.writeToCache("data/rides.json", ridesLines);
+        JsonCache.writeToCache("data/segments.json", segmentsLines);
+
+        JsonCache.deleteCache("resource");
     }
 
     /**
-     * Creates a list of {@code T} from the corresponding GCAT tsv resource using {@code T}'s constructor.
+     * Creates a list of lists of strings from the corresponding GCAT tsv resource.
      * If the resource is not available from the network, a cached copy is used
      *
      * @param name the name of the list
      * @param url the URL of the GCAT resource
-     * @param constructor the constructor of {@code T}, which takes the entries of a GCAT tsv file row
-     * @return a list of {@code T}
-     * @param <T> A GCAT datatype, e.g. astronaut, mission, ride
+     * @return a list of lists of strings
      */
-    private static <T> List<T> buildDataArrayList(String name, String url, Function<List<String>, T> constructor) {
+    private static List<List<String>> getRawDataList(String name, String url) throws IOException {
         ArrayList<List<String>> lines;
         String pathName = String.format("data/%s.json", name);
         try {
             lines = Network.getGcatData(url);
-            Cache.writeToCache(pathName, lines);
-        } catch (JacksonException | IOException | InterruptedException e) {
-            lines = Cache.readFromCache(pathName, new TypeReference<ArrayList<List<String>>>() {});
+        } catch (JacksonException | InterruptedException e) {
+            lines = JsonCache.readFromCache(pathName, new TypeReference<ArrayList<List<String>>>() {});
         }
 
+        return lines;
+    }
+
+    /**
+     * Creates a list of objects of type {@code T} from a list of lists of strings using {@code T}'s constructor.
+     *
+     * @param lines raw data in the form of a list of lists of strings
+     * @param constructor the constructor of {@code T}, which takes the entries of a GCAT tsv file row
+     * @return a list of {@code T}
+     * @param <T> A GCAT datatype, e.g. astronaut, mission, ride
+     */
+    private static <T> List<T> buildDataList(List<List<String>> lines, Function<List<String>, T> constructor) {
         List<T> items = new ArrayList<>();
         lines.forEach(row -> items.add(constructor.apply(row)));
         return items;

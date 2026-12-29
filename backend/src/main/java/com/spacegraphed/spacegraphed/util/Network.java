@@ -30,6 +30,7 @@ public class Network {
 
     /**
      * Obtains a list of data from GCAT, removes the headers, and strips the whitespace from all the elements
+     *
      * @param url The URL of the TSV file to download
      * @return the list of cleaned data
      * @throws IOException if the data cannot be retrieved

@@ -1,5 +1,6 @@
 package com.spacegraphed.spacegraphed.resource.graph;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.spacegraphed.spacegraphed.data.Mission;
 import com.spacegraphed.spacegraphed.data.Ride;
@@ -8,13 +9,14 @@ import com.spacegraphed.spacegraphed.util.VagueDate;
 import org.javatuples.Triplet;
 import tools.jackson.core.type.TypeReference;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.*;
 
 /**
  * An area graph displaying the number and nationality of astronauts in a domain (orbit or space station) over time.
  */
-public class AstronautGraph {
+public class AstronautGraph implements Serializable {
 
     public String title;
     public LocalDateTime domainMinimum;
@@ -25,9 +27,12 @@ public class AstronautGraph {
     /**
      * A vertical stack of graph sections between two dates
      */
-    public static class AstronautGraphSectionStack {
+    public static class AstronautGraphSectionStack implements Serializable {
         public List<LocalDateTime> renderRange = new ArrayList<>();
         public List<AstronautGraphSection> sections = new ArrayList<>();
+
+        @JsonCreator
+        public AstronautGraphSectionStack() {}
 
         private AstronautGraphSectionStack(VagueDate beginRender, VagueDate endRender) {
             this.renderRange.add(beginRender.toLocalDateTime());
@@ -43,7 +48,7 @@ public class AstronautGraph {
      * A graph section of one astronaut
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public static class AstronautGraphSection {
+    public static class AstronautGraphSection implements Serializable {
         public List<LocalDateTime> dateRange = new ArrayList<>();
         public boolean isOngoing;
         public String name;
@@ -51,6 +56,9 @@ public class AstronautGraph {
         public String station;
         public String mission;
         public int flightRank;
+
+        @JsonCreator
+        public AstronautGraphSection() {}
 
         private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank) {
             this.dateRange.add(beginDate.toLocalDateTime());
@@ -79,6 +87,9 @@ public class AstronautGraph {
             return ride1.getValue1().compareTo(ride2.getValue1());
         }
     }
+
+    @JsonCreator
+    public AstronautGraph() {}
 
     public AstronautGraph(List<Mission> missions) {
 

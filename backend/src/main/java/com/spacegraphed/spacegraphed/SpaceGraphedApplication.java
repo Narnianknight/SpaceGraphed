@@ -8,7 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class SpaceGraphedApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(SpaceGraphedApplication.class, args);
 		Data.buildDataset();
+		SpringApplication.run(SpaceGraphedApplication.class, args);
 	}
 }
