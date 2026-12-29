@@ -40,7 +40,13 @@ export type Section = {
     station?: string
     mission: string
     flightRank: number
+    role: Role
     hoverText?: string
+}
+
+export type Role = {
+    translation: string
+    unirole:  string
 }
 
 const MILLIS_IN_DAY: number = 86400000;
@@ -140,9 +146,10 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
 
             sectionStack.sections.forEach((section: Section) => {
                 section.hoverText = `${section.name}\n` +
-                    `${countryCodeMap.get(section.citizenship)}\n` +
+                    `${countryCodeMap.get(section.citizenship)}\n\n` +
                     (station == null && section.station != undefined ? `${section.station}\n` : "") +
                     `${section.mission}\n` +
+                    `${section.role.translation}\n\n` +
                     (station == null ? "Launch: " : "Docked: ") + `${formatDate(section.dateRange[0])}\n` +
                     (section.isOngoing ? "Currently in orbit\n" : (station == null ? "Landing: " : "Undocked: ") + `${formatDate(section.dateRange[1])}\n`) +
                     `${((new Date(section.dateRange[1]).getTime() - new Date(section.dateRange[0]).getTime()) / MILLIS_IN_DAY).toFixed(3)} days`
@@ -262,6 +269,10 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
                                       setActiveCountryCodes={setActiveCountryCodes}
                                       reset={(state:boolean) => setActiveCountryCodes(setAllActiveCountryCodes(state))}/>
             </GraphOptions>
+            <p>
+                <NavLink className="sg-text-link" to="https://en.wikipedia.org/wiki/Astronaut_ranks_and_positions">Flight rank</NavLink> order
+                (e.g. Commander before mission specialist) is ordered bottom to top by default.
+            </p>
             {station == undefined &&
                 <p>
                     This graph would be "Astronauts in space," but due to their short nature, suborbital flights are too narrow to display in a meaningful way.
@@ -271,7 +282,7 @@ export default function AstronautsInDomain({graph, station, countryCodeMap, orde
             {station != undefined && ["mir", "iss"].includes(station) &&
                 <p>
                     Due to <NavLink className="sg-text-link" to="https://planet4589.org/space/astro/web/segcols.html">the way</NavLink> flight segments are tracked,
-                    Space Shuttle docking times are not available, so they are taken from Wikipedia instead.
+                    Space Shuttle docking times are not available, so they are sourced from Wikipedia instead.
                 </p>
             }
         </>

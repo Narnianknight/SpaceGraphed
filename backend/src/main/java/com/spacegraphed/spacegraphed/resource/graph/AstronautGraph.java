@@ -56,11 +56,12 @@ public class AstronautGraph implements Serializable {
         public String station;
         public String mission;
         public int flightRank;
+        public Ride.Role role;
 
         @JsonCreator
         public AstronautGraphSection() {}
 
-        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank) {
+        private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank, Ride.Role role) {
             this.dateRange.add(beginDate.toLocalDateTime());
             this.dateRange.add(endDate.toLocalDateTime());
             this.isOngoing = endDate.isCurrent();
@@ -69,6 +70,7 @@ public class AstronautGraph implements Serializable {
             if (!station.equals("-")) this.station = station;
             this.mission = mission;
             this.flightRank = flightRank;
+            this.role = role;
         }
     }
 
@@ -257,7 +259,8 @@ public class AstronautGraph implements Serializable {
                     ride.astronaut.citizenship,
                     cleanStationName(ride.mission.station),
                     ride.mission.name,
-                    ride.mission.rides.indexOf(ride)
+                    ride.mission.rides.indexOf(ride),
+                    ride.role
             ));
         }
         this.rangeMaximum = Math.max(this.rangeMaximum, astronautsInDomainBuffer.size());
