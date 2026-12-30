@@ -10,7 +10,8 @@ import org.javatuples.Triplet;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.*;
 
 /**
@@ -19,8 +20,8 @@ import java.util.*;
 public class AstronautGraph implements Serializable {
 
     public String title;
-    public LocalDateTime domainMinimum;
-    public LocalDateTime domainMaximum;
+    public Instant domainMinimum;
+    public Instant domainMaximum;
     public int rangeMaximum = 0;
     public List<AstronautGraphSectionStack> data;
 
@@ -28,15 +29,15 @@ public class AstronautGraph implements Serializable {
      * A vertical stack of graph sections between two dates
      */
     public static class AstronautGraphSectionStack implements Serializable {
-        public List<LocalDateTime> renderRange = new ArrayList<>();
+        public List<Instant> renderRange = new ArrayList<>();
         public List<AstronautGraphSection> sections = new ArrayList<>();
 
         @JsonCreator
         public AstronautGraphSectionStack() {}
 
         private AstronautGraphSectionStack(VagueDate beginRender, VagueDate endRender) {
-            this.renderRange.add(beginRender.toLocalDateTime());
-            this.renderRange.add(endRender.toLocalDateTime());
+            this.renderRange.add(beginRender.toInstant());
+            this.renderRange.add(endRender.toInstant());
         }
 
         private void add(AstronautGraphSection section) {
@@ -49,7 +50,7 @@ public class AstronautGraph implements Serializable {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class AstronautGraphSection implements Serializable {
-        public List<LocalDateTime> dateRange = new ArrayList<>();
+        public List<Instant> dateRange = new ArrayList<>();
         public boolean isOngoing;
         public String name;
         public String citizenship;
@@ -62,8 +63,8 @@ public class AstronautGraph implements Serializable {
         public AstronautGraphSection() {}
 
         private AstronautGraphSection(VagueDate beginDate, VagueDate endDate, String name, String citizenship, String station, String mission, int flightRank, Ride.Role role) {
-            this.dateRange.add(beginDate.toLocalDateTime());
-            this.dateRange.add(endDate.toLocalDateTime());
+            this.dateRange.add(beginDate.toInstant());
+            this.dateRange.add(endDate.toInstant());
             this.isOngoing = endDate.isCurrent();
             this.name = name;
             this.citizenship = citizenship;
@@ -203,10 +204,10 @@ public class AstronautGraph implements Serializable {
         updateSectionStacks(lastSectionTransition, VagueDate.now(), astronautsInDomainBuffer, sectionStacks);
 
         this.data = new ArrayList<>(sectionStacks.values());
-        this.domainMinimum = this.data.getFirst().renderRange.getFirst().minusDays(1); // Render one day before first launch
+        this.domainMinimum = this.data.getFirst().renderRange.getFirst().atZone(ZoneOffset.UTC).minusDays(1).toInstant(); // Render one day before first launch
         this.domainMaximum = this.data.getLast().renderRange.getLast();
         if (!domainIsCurrent) { // Only render one extra day if no one is in the domain
-            this.domainMaximum = this.domainMaximum.plusDays(1);
+            this.domainMaximum = this.domainMaximum.atZone(ZoneOffset.UTC).plusDays(1).toInstant();
         }
     }
 
