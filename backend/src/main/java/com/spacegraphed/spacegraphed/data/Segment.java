@@ -30,7 +30,9 @@ public class Segment implements Comparable<Segment> {
         this.beginSegment = fields.get(7);
         this.endSegment = fields.get(9);
         this.beginningDate = VagueDate.parse(fields.get(6));
-        this.endDate = fields.get(8).equals("-") ? VagueDate.parse(fields.get(6) + "*") : VagueDate.parse(fields.get(8)); // Ensure segments with no ending date are marked as current
+        this.endDate = fields.get(8).equals("-") ? VagueDate.parse(fields.get(6) + "*") : VagueDate.parse(fields.get(8) // Ensure segments with no ending date are marked as current
+                .replace("2009 Mar 17 2219:50", "2009 Mar 17 2119:50") // GCAT error
+        );
     }
 
     /**
@@ -49,6 +51,13 @@ public class Segment implements Comparable<Segment> {
      */
     public boolean isLaunch() {
         return this.beginSegment.matches("^Launch on .+");
+    }
+
+    /**
+     * @return true if the end of the segment was a docking
+     */
+    public boolean isDocking() {
+        return this.endSegment.matches("^Docked with .+");
     }
 
     /**

@@ -78,7 +78,7 @@ public class AstronautGraph implements Serializable {
     private static class DockingTimeComparator implements Comparator<Triplet<Ride, VagueDate, VagueDate>> {
 
         /**
-         * Compares based on the time of docking to the station, that is, the first vague date in the triplet.
+         * Compares based on the time of launching or docking to the station (the first vague date in the triplet)
          *
          * @param ride1 the first object to be compared
          * @param ride2 the second object to be compared
@@ -94,6 +94,11 @@ public class AstronautGraph implements Serializable {
     @JsonCreator
     public AstronautGraph() {}
 
+    /**
+     * Creates an Astronauts in orbit graph
+     *
+     * @param missions list of all missions
+     */
     public AstronautGraph(List<Mission> missions) {
 
         LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
@@ -105,15 +110,21 @@ public class AstronautGraph implements Serializable {
 
         ArrayList<Triplet<Ride, VagueDate, VagueDate>> orbitalRides = new ArrayList<>();
         for (Ride ride : rideSet) {
-            VagueDate beginningDate = ride.segments.getFirst().beginningDate;
-            VagueDate endDate = ride.segments.getLast().endDate;
-            orbitalRides.add(new Triplet<>(ride, beginningDate, endDate));
+            VagueDate launchDate = ride.segments.getFirst().beginningDate;
+            VagueDate landingDate = ride.segments.getLast().endDate;
+            orbitalRides.add(new Triplet<>(ride, launchDate, landingDate));
         }
 
         createSectionStacks(orbitalRides);
         this.title = "Astronauts in orbit";
     }
 
+    /**
+     * Creates an Astronauts on space station graph
+     *
+     * @param missions list of all missions
+     * @param station GCAT name of space station
+     */
     public AstronautGraph(List<Mission> missions, String station) {
 
         LinkedHashSet<Ride> rideSet = new LinkedHashSet<>();
@@ -135,19 +146,59 @@ public class AstronautGraph implements Serializable {
 
         ArrayList<Triplet<Ride, VagueDate, VagueDate>> stationRides = new ArrayList<>();
         for (Ride ride : rideSet) {
-            VagueDate beginningDate;
-            VagueDate endDate;
+            VagueDate dockingDate;
+            VagueDate undockingDate;
             if (ride.segments.getFirst().isLanding()) {
-                beginningDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getFirst());
-                endDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getLast());
+                dockingDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getFirst());
+                undockingDate = VagueDate.parse(stsDockingTimeData.get(ride.getHsfTag()).getLast());
+            } else if (!ride.segments.getFirst().isDocking()) { // Rides which do not have an expedition segment but land in a different spacecraft from launch. Only SZ24 as of 2026-12-30
+                // Atrocious hack fix
+
+                // Find docking date of other astronaut on the same mission
+                try {
+                    List<Ride> otherRides = ride.mission.rides
+                            .stream()
+                            .filter(otherRide -> otherRide.segments.getFirst().isDocking())
+                            .toList();
+                    if (otherRides.isEmpty()) {
+                        throw new RuntimeException(String.format("No substitute launch segment found for expeditionless ride %s", ride));
+                    }
+                    dockingDate = otherRides.getFirst().segments.getFirst().endDate;
+                } catch (RuntimeException e) {
+                    e.printStackTrace();
+                    continue;
+                }
+
+                // Find undocking date of other astronaut on the same landing craft
+                try {
+                    if (ride.segments.getLast().isLanding()) {
+                        undockingDate = null;
+                        for (Ride otherRide : rideSet) {
+                            if (otherRide.segments.getLast().endSegment.equals(ride.segments.getLast().endSegment)) {
+                                undockingDate = otherRide.segments.getLast().beginningDate;
+                                break;
+                            }
+                        }
+                        if (undockingDate == null) {
+                            throw new RuntimeException(String.format("No substitute landing segment found for expeditionless ride %s", ride));
+                        }
+                    } else if (ride.segments.getLast().isInOrbit()) {
+                        undockingDate = ride.segments.getLast().endDate;
+                    } else {
+                        continue;
+                    }
+                } catch (RuntimeException e) {
+                    e.printStackTrace();
+                    continue;
+                }
             } else if (ride.segments.getLast().isInOrbit()) {
-                beginningDate = ride.segments.getFirst().endDate;
-                endDate = ride.segments.getLast().endDate;
+                dockingDate = ride.segments.getFirst().endDate;
+                undockingDate = ride.segments.getLast().endDate;
             } else {
-                beginningDate = ride.segments.getFirst().endDate;
-                endDate = ride.segments.getLast().beginningDate;
+                dockingDate = ride.segments.getFirst().endDate;
+                undockingDate = ride.segments.getLast().beginningDate;
             }
-            stationRides.add(new Triplet<>(ride, beginningDate, endDate));
+            stationRides.add(new Triplet<>(ride, dockingDate, undockingDate));
         }
         stationRides.sort(new DockingTimeComparator()); // Probably not necessary. Would only change order if a mission docked to a station before a mission that launched before it did
 
