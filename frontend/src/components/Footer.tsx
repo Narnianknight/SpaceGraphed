@@ -4,7 +4,7 @@ export default function Footer() {
             <footer>
                 <div id="sg-footer-spacer"/>
                 <div id="sg-footer-container" className="sg-content-width">
-                    <span>Space Graphed</span>
+                    <span>&copy; {new Date().getFullYear()} Space Graphed</span>
                 </div>
             </footer>
             <div id="sg-scroll-hack">

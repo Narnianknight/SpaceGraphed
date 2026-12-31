@@ -16,6 +16,9 @@ export default function AboutPage() {
                 The meticulous attention to minutia is what makes this possible.
                 If you like these graphs, you will surely enjoy McDowell's <NavLink className="sg-text-link" to="https://planet4589.org/space/stats/index.html">collection of statistics</NavLink> as well.
             </p>
+            <p>
+                Please send errors or other feedback to spacegraphed@gmail.com
+            </p>
         </>
     );
 }
