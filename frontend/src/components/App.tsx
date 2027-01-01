@@ -9,6 +9,8 @@ import AstronautsInDomainQuery from "./graphs/AstronautsInDomainQuery.tsx";
 import AboutPage from "./AboutPage.tsx";
 import PageNotFound from "./PageNotFound.tsx";
 
+export const API_PREFIX = import.meta.env.VITE_API_PREFIX;
+
 const queryClient = new QueryClient();
 declare global {
     interface Window {
@@ -23,7 +25,7 @@ export default function App() {
     const [countryCodeMap, setCountryCodeMap] = useState<Map<string, string>>(new Map());
 
     useEffect(() => {
-        const resource: string = "/api/country-codes";
+        const resource: string = `${API_PREFIX}/country-codes`;
         fetch(resource)
             .then((response) => response.json())
             .then((countryCodes: SetStateAction<Map<string, string>>) => setCountryCodeMap(new Map(Object.entries(countryCodes))))

@@ -2,6 +2,7 @@ import {useQuery} from "@tanstack/react-query";
 import AstronautsInDomain from "./AstronautsInDomain.tsx";
 import {useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
+import {API_PREFIX} from "../App.tsx";
 import PageNotFound from "../PageNotFound.tsx";
 import Loading from "../Loading.tsx";
 
@@ -25,7 +26,7 @@ export default function AstronautsInDomainQuery({countryCodeMap}: {countryCodeMa
     const {station} = useParams();
 
     const {data: graph, isPending, isError} = useQuery({ queryKey: [window.location.pathname], staleTime: 1000 * 60 * 60, gcTime: 1000 * 60 * 60, queryFn: async () => {
-        const response = await fetch("/api" + window.location.pathname);
+        const response = await fetch(`${API_PREFIX}${window.location.pathname}`);
         if (!response.ok) {
             throw new Error("Network response was not ok")
         }
